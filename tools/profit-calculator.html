@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>Spice Business Profit Calculator</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,system-ui,sans-serif; background:#0f172a; color:#e2e8f0; min-height:100vh; padding-bottom:env(safe-area-inset-bottom); }
+  .tab-bar { display:flex; background:#1e293b; border-bottom:2px solid #334155; position:sticky; top:0; z-index:10; padding-top:env(safe-area-inset-top); }
+  .tab-btn { flex:1; padding:14px 4px; text-align:center; background:none; border:none; color:#94a3b8; font-size:0.8rem; font-weight:600; cursor:pointer; min-height:50px; }
+  .tab-btn.active { color:#3b82f6; border-bottom:3px solid #3b82f6; }
+  .tab-content { display:none; padding:16px; max-width:750px; margin:0 auto; padding-bottom:80px; }
+  .tab-content.active { display:block; }
+  .card { background:#1e293b; border-radius:12px; padding:16px; margin-bottom:16px; border:1px solid #334155; }
+  .card h2 { font-size:1.05rem; margin-bottom:12px; color:#f1f5f9; }
+  .card h3 { font-size:0.9rem; margin-bottom:8px; color:#cbd5e1; }
+  .row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:end; }
+  .field { flex:1; min-width:100px; }
+  .field label { display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:4px; }
+  .field input, .field select { width:100%; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#e2e8f0; font-size:0.95rem; min-height:44px; }
+  .field input:focus, .field select:focus { outline:none; border-color:#3b82f6; box-shadow:0 0 0 2px rgba(59,130,246,0.3); }
+  .btn { padding:12px 20px; border-radius:10px; border:none; font-size:0.9rem; font-weight:600; cursor:pointer; min-height:44px; }
+  .btn-primary { background:#3b82f6; color:white; }
+  .btn-primary:hover { background:#2563eb; }
+  .btn-danger { background:#dc2626; color:white; }
+  .btn-sm { padding:8px 14px; font-size:0.8rem; min-height:38px; }
+  .btn-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .item-row { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid #334155; flex-wrap:wrap; font-size:0.85rem; }
+  .item-row:last-child { border-bottom:none; }
+  .item-name { flex:1; min-width:100px; font-weight:500; }
+  .item-detail { color:#94a3b8; font-size:0.75rem; }
+  .remove-btn { background:none; border:none; color:#dc2626; cursor:pointer; font-size:1.1rem; padding:8px; min-height:38px; }
+  .result-box { background:#172033; border:1px solid #334155; border-radius:10px; padding:14px; margin-top:12px; }
+  .result-row { display:flex; justify-content:space-between; padding:6px 0; font-size:0.85rem; border-bottom:1px solid #1e293b; }
+  .result-row:last-child { border-bottom:none; }
+  .result-row .label { color:#94a3b8; }
+  .result-row .value { font-weight:700; color:#e2e8f0; }
+  .result-row .value.green { color:#4ade80; }
+  .result-row .value.red { color:#f87171; }
+  .result-row .value.blue { color:#60a5fa; }
+  .highlight-box { background:#1e3a5f; border:1px solid #3b82f6; border-radius:10px; padding:16px; text-align:center; margin-top:12px; }
+  .highlight-box .big { font-size:1.8rem; font-weight:700; color:#4ade80; }
+  .highlight-box .sub { font-size:0.75rem; color:#94a3b8; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:0.8rem; }
+  th { text-align:left; padding:8px 6px; color:#94a3b8; border-bottom:1px solid #475569; font-size:0.7rem; text-transform:uppercase; }
+  td { padding:8px 6px; border-bottom:1px solid #334155; }
+  .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:#16a34a; color:white; padding:12px 24px; border-radius:10px; font-weight:600; font-size:0.85rem; z-index:100; opacity:0; transition:opacity 0.3s; pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; }
+  .section-sep { border-top:1px solid #334155; margin:14px 0 10px; padding-top:10px; }
+</style>
+</head>
+<body>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('ingredients')">Ingredients</button>
+  <button class="tab-btn" onclick="switchTab('blend')">Build Blend</button>
+  <button class="tab-btn" onclick="switchTab('pricing')">Pricing</button>
+  <button class="tab-btn" onclick="switchTab('projections')">Projections</button>
+</div>
+<div id="tab-ingredients" class="tab-content active"></div>
+<div id="tab-blend" class="tab-content"></div>
+<div id="tab-pricing" class="tab-content"></div>
+<div id="tab-projections" class="tab-content"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_INGREDIENTS = [
+  { name:'Smoked Paprika', costPerLb:4.50 },
+  { name:'Garlic Powder', costPerLb:5.00 },
+  { name:'Onion Powder', costPerLb:4.00 },
+  { name:'Black Pepper', costPerLb:7.00 },
+  { name:'Cumin', costPerLb:5.50 },
+  { name:'Cayenne Pepper', costPerLb:5.00 },
+  { name:'Brown Sugar', costPerLb:1.50 },
+  { name:'Chili Powder', costPerLb:4.50 },
+  { name:'Dried Thyme', costPerLb:8.00 },
+  { name:'Dried Oregano', costPerLb:6.00 },
+  { name:'Cinnamon', costPerLb:5.00 },
+  { name:'Turmeric', costPerLb:4.00 },
+  { name:'Ginger Ground', costPerLb:5.50 },
+  { name:'White Pepper', costPerLb:9.00 },
+  { name:'Allspice', costPerLb:7.00 },
+  { name:'Dry Mustard', costPerLb:5.00 },
+  { name:'Coriander', costPerLb:4.50 },
+  { name:'Crushed Red Pepper', costPerLb:4.00 },
+  { name:'Cocoa Powder', costPerLb:4.50 },
+  { name:'Nutmeg', costPerLb:10.00 },
+  { name:'Cardamom', costPerLb:18.00 },
+  { name:'Cloves Ground', costPerLb:12.00 },
+  { name:'Salt (Kosher)', costPerLb:1.00 },
+  { name:'Sesame Seeds', costPerLb:4.00 },
+  { name:'Poppy Seeds', costPerLb:6.00 },
+  { name:'Dried Parsley', costPerLb:6.00 },
+  { name:'Dried Dill', costPerLb:8.00 },
+  { name:'Dried Basil', costPerLb:7.00 },
+  { name:'Rosemary', costPerLb:6.50 },
+  { name:'Italian Seasoning', costPerLb:6.00 },
+  { name:'Habanero Powder', costPerLb:15.00 },
+  { name:'Ghost Pepper Powder', costPerLb:25.00 },
+  { name:'Carolina Reaper Powder', costPerLb:35.00 },
+];
+
+let state = {
+  ingredients: JSON.parse(localStorage.getItem('pc_ingredients')||'null') || JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)),
+  blends: JSON.parse(localStorage.getItem('pc_blends')||'[]'),
+  currentBlend: JSON.parse(localStorage.getItem('pc_current')||'null') || { name:'', items:[], jarSizeOz:4 },
+  packaging: JSON.parse(localStorage.getItem('pc_packaging')||'null') || { jarCost:0.50, labelCost:0.15, capLiner:0.05, shippingBox:0.30, other:0 },
+  pricing: JSON.parse(localStorage.getItem('pc_pricing')||'null') || { sellPrice:10.00, jarsPerMonth:100, boothCost:50 },
+};
+function save() {
+  localStorage.setItem('pc_ingredients', JSON.stringify(state.ingredients));
+  localStorage.setItem('pc_blends', JSON.stringify(state.blends));
+  localStorage.setItem('pc_current', JSON.stringify(state.currentBlend));
+  localStorage.setItem('pc_packaging', JSON.stringify(state.packaging));
+  localStorage.setItem('pc_pricing', JSON.stringify(state.pricing));
+}
+function toast(m) { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function $(id) { return document.getElementById(id); }
+function esc(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function money(n) { return '$'+n.toFixed(2); }
+function pct(n) { return n.toFixed(1)+'%'; }
+
+// Cost helpers: 1 lb = 16 oz, 1 oz ground spice ≈ 2 tbsp
+function costPerOz(costPerLb) { return costPerLb / 16; }
+function costPerTbsp(costPerLb) { return costPerLb / 32; }
+
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['ingredients','blend','pricing','projections'][i]===t));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  $('tab-'+t).classList.add('active');
+  render[t]();
+}
+
+// ========== INGREDIENTS TAB ==========
+render = {};
+render.ingredients = function() {
+  let h = '<div class="card"><h2>Bulk Spice Ingredients</h2>';
+  h += '<p style="font-size:0.75rem;color:#94a3b8;margin-bottom:12px;">Enter your bulk purchase price per pound. Cost per oz and tbsp auto-calculate.</p>';
+  state.ingredients.forEach((ing,i) => {
+    h += '<div class="item-row">';
+    h += '<div class="item-name">'+esc(ing.name)+'<div class="item-detail">'+money(costPerOz(ing.costPerLb))+'/oz · '+money(costPerTbsp(ing.costPerLb))+'/tbsp</div></div>';
+    h += '<div style="width:90px"><input type="number" step="0.01" min="0" value="'+ing.costPerLb+'" onchange="updateIng('+i+',this.value)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:0.9rem;text-align:center;min-height:44px"><div style="font-size:0.65rem;color:#94a3b8;text-align:center">$/lb</div></div>';
+    h += '<button class="remove-btn" onclick="removeIng('+i+')">x</button>';
+    h += '</div>';
+  });
+  h += '<div class="section-sep"></div>';
+  h += '<div class="row"><div class="field"><label>New Ingredient</label><input id="new-ing-name" placeholder="Name"></div>';
+  h += '<div class="field" style="max-width:100px"><label>$/lb</label><input id="new-ing-cost" type="number" step="0.01" placeholder="5.00"></div>';
+  h += '<button class="btn btn-primary btn-sm" style="align-self:end" onclick="addIng()">Add</button></div>';
+  h += '<div class="btn-row"><button class="btn btn-danger btn-sm" onclick="resetIngs()">Reset to Defaults</button></div>';
+  h += '</div>';
+  $('tab-ingredients').innerHTML = h;
+};
+function updateIng(i,v) { state.ingredients[i].costPerLb = parseFloat(v)||0; save(); render.ingredients(); }
+function removeIng(i) { state.ingredients.splice(i,1); save(); render.ingredients(); }
+function addIng() {
+  const n=$('new-ing-name').value.trim(), c=parseFloat($('new-ing-cost').value)||0;
+  if(!n){toast('Enter ingredient name');return;}
+  state.ingredients.push({name:n,costPerLb:c}); save(); render.ingredients(); toast(n+' added');
+}
+function resetIngs() { if(!confirm('Reset all ingredients to defaults?'))return; state.ingredients=JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)); save(); render.ingredients(); toast('Reset'); }
+
+// ========== BUILD BLEND TAB ==========
+render.blend = function() {
+  const b = state.currentBlend;
+  let h = '<div class="card"><h2>Build a Blend</h2>';
+  h += '<div class="row"><div class="field"><label>Blend Name</label><input id="blend-name" value="'+esc(b.name)+'" onchange="b_name(this.value)" placeholder="e.g. Classic BBQ Rub"></div>';
+  h += '<div class="field" style="max-width:100px"><label>Jar Size (oz)</label><input id="blend-jar" type="number" step="0.5" value="'+b.jarSizeOz+'" onchange="b_jar(this.value)"></div></div>';
+
+  h += '<h3>Ingredients in Blend</h3>';
+  if(b.items.length === 0) h += '<p style="font-size:0.8rem;color:#64748b;">No ingredients added yet.</p>';
+  let totalCost = 0;
+  b.items.forEach((item,i) => {
+    const ing = state.ingredients.find(x=>x.name===item.name);
+    const cpt = ing ? costPerTbsp(ing.costPerLb) : 0;
+    const lineCost = cpt * item.tbsp;
+    totalCost += lineCost;
+    h += '<div class="item-row">';
+    h += '<div class="item-name">'+esc(item.name)+'<div class="item-detail">'+money(cpt)+'/tbsp · Line cost: '+money(lineCost)+'</div></div>';
+    h += '<div style="width:70px"><input type="number" step="0.25" min="0" value="'+item.tbsp+'" onchange="b_upd('+i+',this.value)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;text-align:center;min-height:44px"><div style="font-size:0.65rem;color:#94a3b8;text-align:center">tbsp</div></div>';
+    h += '<button class="remove-btn" onclick="b_rem('+i+')">x</button>';
+    h += '</div>';
+  });
+
+  // Calculated results
+  const totalTbsp = b.items.reduce((s,x)=>s+x.tbsp,0);
+  const totalOz = totalTbsp / 2; // ~2 tbsp per oz for ground spices
+  const jarsPerBatch = b.jarSizeOz > 0 ? totalOz / b.jarSizeOz : 0;
+  const costPerJar = jarsPerBatch > 0 ? totalCost / jarsPerBatch : 0;
+
+  if(b.items.length > 0) {
+    h += '<div class="result-box">';
+    h += '<div class="result-row"><span class="label">Total ingredient cost (batch)</span><span class="value">'+money(totalCost)+'</span></div>';
+    h += '<div class="result-row"><span class="label">Batch volume</span><span class="value">'+totalTbsp+' tbsp (~'+totalOz.toFixed(1)+' oz)</span></div>';
+    h += '<div class="result-row"><span class="label">Jars per batch ('+b.jarSizeOz+'oz jars)</span><span class="value">'+jarsPerBatch.toFixed(1)+'</span></div>';
+    h += '<div class="result-row"><span class="label">Ingredient cost per jar</span><span class="value blue">'+money(costPerJar)+'</span></div>';
+    h += '</div>';
+  }
+
+  // Add ingredient
+  h += '<div class="section-sep"></div>';
+  h += '<div class="row"><div class="field"><label>Add Ingredient</label><select id="blend-add-sel"><option value="">Select...</option>';
+  state.ingredients.forEach(ing => { h += '<option value="'+esc(ing.name)+'">'+esc(ing.name)+' ('+money(ing.costPerLb)+'/lb)</option>'; });
+  h += '</select></div>';
+  h += '<div class="field" style="max-width:80px"><label>tbsp</label><input id="blend-add-tbsp" type="number" step="0.25" value="1"></div>';
+  h += '<button class="btn btn-primary btn-sm" style="align-self:end" onclick="b_add()">Add</button></div>';
+
+  // Save/Load
+  h += '<div class="btn-row">';
+  h += '<button class="btn btn-primary btn-sm" onclick="b_save()">Save Blend</button>';
+  h += '<button class="btn btn-sm" style="background:#334155;color:#e2e8f0" onclick="b_clear()">New Blend</button>';
+  h += '</div>';
+
+  // Saved blends
+  if(state.blends.length > 0) {
+    h += '<div class="section-sep"></div><h3>Saved Blends</h3>';
+    state.blends.forEach((bl,i) => {
+      h += '<div class="item-row"><div class="item-name">'+esc(bl.name)+'<div class="item-detail">'+bl.items.length+' ingredients · '+bl.jarSizeOz+'oz jars</div></div>';
+      h += '<button class="btn btn-sm btn-primary" style="padding:6px 12px" onclick="b_load('+i+')">Load</button>';
+      h += '<button class="remove-btn" onclick="b_del('+i+')">x</button></div>';
+    });
+  }
+  h += '</div>';
+  $('tab-blend').innerHTML = h;
+};
+function b_name(v){state.currentBlend.name=v;save();}
+function b_jar(v){state.currentBlend.jarSizeOz=parseFloat(v)||4;save();render.blend();}
+function b_add(){
+  const name=$('blend-add-sel').value, tbsp=parseFloat($('blend-add-tbsp').value)||1;
+  if(!name){toast('Select an ingredient');return;}
+  const existing=state.currentBlend.items.find(x=>x.name===name);
+  if(existing){existing.tbsp+=tbsp;} else {state.currentBlend.items.push({name,tbsp});}
+  save();render.blend();
+}
+function b_upd(i,v){state.currentBlend.items[i].tbsp=parseFloat(v)||0;save();render.blend();}
+function b_rem(i){state.currentBlend.items.splice(i,1);save();render.blend();}
+function b_save(){
+  if(!state.currentBlend.name){toast('Enter a blend name');return;}
+  const idx=state.blends.findIndex(x=>x.name===state.currentBlend.name);
+  if(idx>=0) state.blends[idx]=JSON.parse(JSON.stringify(state.currentBlend));
+  else state.blends.push(JSON.parse(JSON.stringify(state.currentBlend)));
+  save();render.blend();toast('Blend saved!');
+}
+function b_load(i){state.currentBlend=JSON.parse(JSON.stringify(state.blends[i]));save();render.blend();}
+function b_del(i){if(!confirm('Delete "'+state.blends[i].name+'"?'))return;state.blends.splice(i,1);save();render.blend();toast('Deleted');}
+function b_clear(){state.currentBlend={name:'',items:[],jarSizeOz:4};save();render.blend();}
+
+// ========== PRICING TAB ==========
+render.pricing = function() {
+  const b=state.currentBlend, p=state.packaging, pr=state.pricing;
+  let totalIngCost=0;
+  b.items.forEach(item=>{
+    const ing=state.ingredients.find(x=>x.name===item.name);
+    if(ing) totalIngCost+=costPerTbsp(ing.costPerLb)*item.tbsp;
+  });
+  const totalTbsp=b.items.reduce((s,x)=>s+x.tbsp,0);
+  const totalOz=totalTbsp/2;
+  const jarsPerBatch=b.jarSizeOz>0?totalOz/b.jarSizeOz:0;
+  const ingPerJar=jarsPerBatch>0?totalIngCost/jarsPerBatch:0;
+  const pkgPerJar=p.jarCost+p.labelCost+p.capLiner+p.shippingBox+p.other;
+  const totalCostPerJar=ingPerJar+pkgPerJar;
+  const profitPerJar=pr.sellPrice-totalCostPerJar;
+  const margin=pr.sellPrice>0?(profitPerJar/pr.sellPrice)*100:0;
+  const breakeven=profitPerJar>0?Math.ceil(1/profitPerJar*pr.sellPrice):0;
+
+  let h='<div class="card"><h2>Pricing: '+(b.name||'(no blend selected)')+'</h2>';
+  if(b.items.length===0) h+='<p style="color:#f97316;font-size:0.85rem;">Go to Build Blend tab first to create a blend.</p>';
+
+  h+='<h3>Packaging Costs (per jar)</h3>';
+  h+='<div class="row"><div class="field"><label>Jar/Container</label><input type="number" step="0.01" value="'+p.jarCost+'" onchange="pkg(\'jarCost\',this.value)"></div>';
+  h+='<div class="field"><label>Label</label><input type="number" step="0.01" value="'+p.labelCost+'" onchange="pkg(\'labelCost\',this.value)"></div>';
+  h+='<div class="field"><label>Cap/Liner</label><input type="number" step="0.01" value="'+p.capLiner+'" onchange="pkg(\'capLiner\',this.value)"></div></div>';
+  h+='<div class="row"><div class="field"><label>Shipping Box/Mailer</label><input type="number" step="0.01" value="'+p.shippingBox+'" onchange="pkg(\'shippingBox\',this.value)"></div>';
+  h+='<div class="field"><label>Other</label><input type="number" step="0.01" value="'+p.other+'" onchange="pkg(\'other\',this.value)"></div></div>';
+
+  h+='<div class="section-sep"></div><h3>Sell Price</h3>';
+  h+='<div class="row"><div class="field"><label>Price per Jar ($)</label><input type="number" step="0.50" value="'+pr.sellPrice+'" onchange="pri(\'sellPrice\',this.value)"></div></div>';
+
+  h+='<div class="result-box">';
+  h+='<div class="result-row"><span class="label">Ingredient cost / jar</span><span class="value">'+money(ingPerJar)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Packaging cost / jar</span><span class="value">'+money(pkgPerJar)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Total cost / jar</span><span class="value blue">'+money(totalCostPerJar)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Sell price</span><span class="value">'+money(pr.sellPrice)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Profit / jar</span><span class="value '+(profitPerJar>=0?'green':'red')+'">'+money(profitPerJar)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Profit margin</span><span class="value '+(margin>=0?'green':'red')+'">'+pct(margin)+'</span></div>';
+  h+='</div>';
+
+  h+='<div class="highlight-box"><div class="big">'+money(profitPerJar)+'</div><div class="sub">profit per jar ('+pct(margin)+' margin)</div></div>';
+
+  // Platform comparison
+  h+='<div class="section-sep"></div><h3>Platform Fee Comparison</h3>';
+  const platforms = [
+    {name:'Your Website', fee:0.03, desc:'~3% card processing'},
+    {name:'Etsy', fee:0.12, desc:'~12% total fees'},
+    {name:'Amazon FBA', fee:0.35, desc:'~35% referral + FBA fees'},
+  ];
+  h+='<table><tr><th>Platform</th><th>Fees</th><th>You Keep</th><th>Profit/Jar</th></tr>';
+  platforms.forEach(pl=>{
+    const kept=pr.sellPrice*(1-pl.fee);
+    const prof=kept-totalCostPerJar;
+    h+='<tr><td>'+pl.name+'<div style="font-size:0.65rem;color:#64748b">'+pl.desc+'</div></td>';
+    h+='<td>'+money(pr.sellPrice*pl.fee)+'</td>';
+    h+='<td>'+money(kept)+'</td>';
+    h+='<td style="color:'+(prof>=0?'#4ade80':'#f87171')+'">'+money(prof)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='</div>';
+  $('tab-pricing').innerHTML=h;
+};
+function pkg(k,v){state.packaging[k]=parseFloat(v)||0;save();render.pricing();}
+function pri(k,v){state.pricing[k]=parseFloat(v)||0;save();render.pricing();}
+
+// ========== PROJECTIONS TAB ==========
+render.projections = function() {
+  const b=state.currentBlend, p=state.packaging, pr=state.pricing;
+  let totalIngCost=0;
+  b.items.forEach(item=>{const ing=state.ingredients.find(x=>x.name===item.name);if(ing)totalIngCost+=costPerTbsp(ing.costPerLb)*item.tbsp;});
+  const totalTbsp=b.items.reduce((s,x)=>s+x.tbsp,0);
+  const totalOz=totalTbsp/2;
+  const jarsPerBatch=b.jarSizeOz>0?totalOz/b.jarSizeOz:0;
+  const ingPerJar=jarsPerBatch>0?totalIngCost/jarsPerBatch:0;
+  const pkgPerJar=p.jarCost+p.labelCost+p.capLiner+p.shippingBox+p.other;
+  const totalCostPerJar=ingPerJar+pkgPerJar;
+
+  let h='<div class="card"><h2>Sales Projections</h2>';
+  h+='<div class="row"><div class="field"><label>Jars Sold / Month</label><input type="number" value="'+pr.jarsPerMonth+'" onchange="pri(\'jarsPerMonth\',this.value);render.projections()"></div>';
+  h+='<div class="field"><label>Sell Price / Jar</label><input type="number" step="0.50" value="'+pr.sellPrice+'" onchange="pri(\'sellPrice\',this.value);render.projections()"></div></div>';
+
+  const monthRev=pr.jarsPerMonth*pr.sellPrice;
+  const monthCost=pr.jarsPerMonth*totalCostPerJar;
+  const monthProfit=monthRev-monthCost;
+
+  h+='<div class="result-box">';
+  h+='<div class="result-row"><span class="label">Monthly Revenue</span><span class="value blue">'+money(monthRev)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Monthly Costs</span><span class="value">'+money(monthCost)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Monthly Profit</span><span class="value '+(monthProfit>=0?'green':'red')+'">'+money(monthProfit)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Annual Revenue</span><span class="value blue">'+money(monthRev*12)+'</span></div>';
+  h+='<div class="result-row"><span class="label">Annual Profit</span><span class="value '+(monthProfit>=0?'green':'red')+'">'+money(monthProfit*12)+'</span></div>';
+  h+='</div>';
+
+  h+='<div class="highlight-box"><div class="big">'+money(monthProfit)+'</div><div class="sub">estimated monthly profit</div></div>';
+
+  // Volume scaling table
+  h+='<div class="section-sep"></div><h3>Profit at Different Volumes</h3>';
+  h+='<table><tr><th>Jars/Mo</th><th>Revenue</th><th>Cost</th><th>Profit</th></tr>';
+  [25,50,100,200,500,1000].forEach(n=>{
+    const rev=n*pr.sellPrice, cost=n*totalCostPerJar, prof=rev-cost;
+    h+='<tr'+(n===pr.jarsPerMonth?' style="background:#1e3a5f"':'')+'>';
+    h+='<td>'+n+'</td><td>'+money(rev)+'</td><td>'+money(cost)+'</td>';
+    h+='<td style="color:'+(prof>=0?'#4ade80':'#f87171')+'">'+money(prof)+'</td></tr>';
+  });
+  h+='</table>';
+
+  // Price point comparison
+  h+='<div class="section-sep"></div><h3>Profit at Different Price Points</h3>';
+  h+='<table><tr><th>Price</th><th>Profit/Jar</th><th>Margin</th><th>Mo. Profit ('+pr.jarsPerMonth+' jars)</th></tr>';
+  [6,8,10,12,14,16].forEach(price=>{
+    const prof=price-totalCostPerJar, marg=price>0?(prof/price)*100:0;
+    h+='<tr'+(price===pr.sellPrice?' style="background:#1e3a5f"':'')+'>';
+    h+='<td>'+money(price)+'</td><td style="color:'+(prof>=0?'#4ade80':'#f87171')+'">'+money(prof)+'</td>';
+    h+='<td>'+pct(marg)+'</td><td style="color:'+(prof>=0?'#4ade80':'#f87171')+'">'+money(prof*pr.jarsPerMonth)+'</td></tr>';
+  });
+  h+='</table>';
+
+  // Platform monthly comparison
+  h+='<div class="section-sep"></div><h3>Monthly Profit by Platform ('+pr.jarsPerMonth+' jars)</h3>';
+  h+='<div class="row"><div class="field"><label>Farmers Market Booth Cost</label><input type="number" step="5" value="'+pr.boothCost+'" onchange="pri(\'boothCost\',this.value);render.projections()"></div></div>';
+  const plats=[
+    {name:'Your Website',fee:0.03,extra:0},
+    {name:'Etsy',fee:0.12,extra:0},
+    {name:'Amazon FBA',fee:0.35,extra:0},
+    {name:'Farmers Market',fee:0,extra:pr.boothCost*4},
+  ];
+  h+='<table><tr><th>Platform</th><th>Mo. Revenue</th><th>Mo. Fees</th><th>Mo. Profit</th></tr>';
+  plats.forEach(pl=>{
+    const rev=pr.jarsPerMonth*pr.sellPrice;
+    const fees=rev*pl.fee+pl.extra;
+    const prof=rev-monthCost-fees+monthCost-monthCost; // simplify
+    const netRev=rev*(1-pl.fee);
+    const netProf=netRev-monthCost-(pl.extra);
+    h+='<tr><td>'+pl.name+'</td><td>'+money(rev)+'</td><td>'+money(rev*pl.fee+pl.extra)+'</td>';
+    h+='<td style="color:'+(netProf>=0?'#4ade80':'#f87171')+'">'+money(netProf)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='</div>';
+  $('tab-projections').innerHTML=h;
+};
+
+render.ingredients();
+</script>
+</body>
+</html>

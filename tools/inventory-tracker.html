@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>Spice Inventory Tracker</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  .tab-bar{display:flex;background:#1e293b;border-bottom:2px solid #334155;position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top)}
+  .tab-btn{flex:1;padding:14px 4px;text-align:center;background:none;border:none;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;min-height:50px}
+  .tab-btn.active{color:#3b82f6;border-bottom:3px solid #3b82f6}
+  .tab-content{display:none;padding:16px;max-width:750px;margin:0 auto;padding-bottom:80px}
+  .tab-content.active{display:block}
+  .card{background:#1e293b;border-radius:12px;padding:16px;margin-bottom:16px;border:1px solid #334155}
+  .card h2{font-size:1.05rem;margin-bottom:12px;color:#f1f5f9}
+  .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:end}
+  .field{flex:1;min-width:100px}
+  .field label{display:block;font-size:0.75rem;color:#94a3b8;margin-bottom:4px}
+  .field input,.field select{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:0.9rem;min-height:44px}
+  .field input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,0.3)}
+  .btn{padding:12px 20px;border-radius:10px;border:none;font-size:0.9rem;font-weight:600;cursor:pointer;min-height:44px}
+  .btn-primary{background:#3b82f6;color:white}.btn-primary:hover{background:#2563eb}
+  .btn-secondary{background:#334155;color:#e2e8f0}
+  .btn-danger{background:#dc2626;color:white}
+  .btn-success{background:#16a34a;color:white}
+  .btn-warning{background:#d97706;color:white}
+  .btn-sm{padding:8px 14px;font-size:0.8rem;min-height:38px}
+  .btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .inv-row{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #334155;flex-wrap:wrap}
+  .inv-row:last-child{border-bottom:none}
+  .inv-name{flex:1;min-width:100px;font-weight:500;font-size:0.9rem}
+  .inv-detail{font-size:0.7rem;color:#94a3b8}
+  .inv-stock{font-size:0.95rem;font-weight:700;min-width:70px;text-align:right}
+  .stock-ok{color:#4ade80}
+  .stock-low{color:#fbbf24}
+  .stock-out{color:#f87171}
+  .remove-btn{background:none;border:none;color:#dc2626;cursor:pointer;font-size:1.1rem;padding:8px;min-height:38px}
+  .stats-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .stat-box{flex:1;min-width:90px;background:#1e293b;border-radius:10px;padding:12px 8px;text-align:center;border:1px solid #334155}
+  .stat-num{font-size:1.3rem;font-weight:700;color:#3b82f6}
+  .stat-label{font-size:0.65rem;color:#94a3b8;margin-top:4px}
+  .log-entry{background:#172033;border-radius:8px;padding:10px;margin-bottom:8px;font-size:0.8rem;border:1px solid #334155}
+  .log-time{font-size:0.7rem;color:#64748b}
+  .log-action{margin-top:2px}
+  .badge{display:inline-block;font-size:0.65rem;padding:2px 8px;border-radius:99px;font-weight:600}
+  .badge-in{background:#16a34a33;color:#4ade80}
+  .badge-out{background:#dc262633;color:#f87171}
+  .badge-adj{background:#d9770633;color:#fbbf24}
+  .section-sep{border-top:1px solid #334155;margin:14px 0 10px;padding-top:10px}
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#16a34a;color:white;padding:12px 24px;border-radius:10px;font-weight:600;font-size:0.85rem;z-index:100;opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:8px}
+  th{text-align:left;padding:8px 6px;color:#94a3b8;border-bottom:1px solid #475569;font-size:0.7rem;text-transform:uppercase}
+  td{padding:8px 6px;border-bottom:1px solid #334155}
+</style>
+</head>
+<body>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('stock')">Stock</button>
+  <button class="tab-btn" onclick="switchTab('add')">Add/Use</button>
+  <button class="tab-btn" onclick="switchTab('history')">History</button>
+  <button class="tab-btn" onclick="switchTab('alerts')">Alerts</button>
+</div>
+<div id="tab-stock" class="tab-content active"></div>
+<div id="tab-add" class="tab-content"></div>
+<div id="tab-history" class="tab-content"></div>
+<div id="tab-alerts" class="tab-content"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_SPICES = [
+  'Smoked Paprika','Garlic Powder','Onion Powder','Black Pepper','Cumin','Cayenne Pepper',
+  'Brown Sugar','Chili Powder','Dried Thyme','Dried Oregano','Cinnamon','Turmeric',
+  'Ginger Ground','White Pepper','Allspice','Dry Mustard','Coriander','Crushed Red Pepper',
+  'Cocoa Powder','Nutmeg','Cardamom','Cloves Ground','Salt (Kosher)','Sesame Seeds',
+  'Habanero Powder','Ghost Pepper Powder','Carolina Reaper Powder',
+  'Dried Parsley','Dried Dill','Dried Basil','Rosemary','Italian Seasoning','Poppy Seeds'
+];
+
+let state = {
+  items: JSON.parse(localStorage.getItem('si_items')||'null') || DEFAULT_SPICES.map(name=>({name, stockOz:0, reorderOz:8, costPerLb:0})),
+  log: JSON.parse(localStorage.getItem('si_log')||'[]'),
+};
+function save(){
+  localStorage.setItem('si_items',JSON.stringify(state.items));
+  localStorage.setItem('si_log',JSON.stringify(state.log));
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function $(id){return document.getElementById(id);}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['stock','add','history','alerts'][i]===t));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  $('tab-'+t).classList.add('active');
+  R[t]();
+}
+
+const R={};
+
+// ========== STOCK TAB ==========
+R.stock = function(){
+  const lowCount = state.items.filter(x=>x.stockOz>0&&x.stockOz<=x.reorderOz).length;
+  const outCount = state.items.filter(x=>x.stockOz<=0).length;
+  const totalValue = state.items.reduce((s,x)=>s+(x.stockOz/16)*x.costPerLb,0);
+
+  let h='<div class="stats-bar">';
+  h+='<div class="stat-box"><div class="stat-num">'+state.items.length+'</div><div class="stat-label">Items</div></div>';
+  h+='<div class="stat-box"><div class="stat-num stock-low">'+lowCount+'</div><div class="stat-label">Low Stock</div></div>';
+  h+='<div class="stat-box"><div class="stat-num stock-out">'+outCount+'</div><div class="stat-label">Out of Stock</div></div>';
+  h+='<div class="stat-box"><div class="stat-num">$'+totalValue.toFixed(0)+'</div><div class="stat-label">Stock Value</div></div>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>Current Stock</h2>';
+  // Sort: out of stock first, then low, then ok
+  const sorted = [...state.items].map((x,i)=>({...x,idx:i})).sort((a,b)=>{
+    const sa=a.stockOz<=0?0:a.stockOz<=a.reorderOz?1:2;
+    const sb=b.stockOz<=0?0:b.stockOz<=b.reorderOz?1:2;
+    return sa-sb||a.name.localeCompare(b.name);
+  });
+  sorted.forEach(item=>{
+    const status = item.stockOz<=0?'out':item.stockOz<=item.reorderOz?'low':'ok';
+    const lbs = (item.stockOz/16).toFixed(1);
+    h+='<div class="inv-row">';
+    h+='<div class="inv-name">'+esc(item.name)+'<div class="inv-detail">Reorder at: '+item.reorderOz+'oz'+(item.costPerLb?' · $'+item.costPerLb.toFixed(2)+'/lb':'')+'</div></div>';
+    h+='<div class="inv-stock stock-'+status+'">'+item.stockOz.toFixed(1)+' oz<div class="inv-detail">'+lbs+' lb</div></div>';
+    h+='</div>';
+  });
+
+  h+='<div class="section-sep"></div>';
+  h+='<div class="row"><div class="field"><input id="new-item" placeholder="New spice name"></div>';
+  h+='<button class="btn btn-primary btn-sm" onclick="addItem()">Add Item</button></div>';
+  h+='<div class="btn-row"><button class="btn btn-danger btn-sm" onclick="resetItems()">Reset to Defaults</button></div>';
+  h+='</div>';
+  $('tab-stock').innerHTML=h;
+};
+function addItem(){
+  const name=$('new-item').value.trim();
+  if(!name){toast('Enter spice name');return;}
+  state.items.push({name,stockOz:0,reorderOz:8,costPerLb:0});
+  save();R.stock();toast(name+' added');
+}
+function resetItems(){
+  if(!confirm('Reset all items? Stock data will be lost.'))return;
+  state.items=DEFAULT_SPICES.map(name=>({name,stockOz:0,reorderOz:8,costPerLb:0}));
+  state.log=[];save();R.stock();toast('Reset');
+}
+
+// ========== ADD/USE TAB ==========
+R.add = function(){
+  let h='<div class="card"><h2>Receive Stock (Purchased)</h2>';
+  h+='<div class="row"><div class="field"><label>Spice</label><select id="recv-item">';
+  state.items.forEach((x,i)=>{h+='<option value="'+i+'">'+esc(x.name)+' ('+x.stockOz.toFixed(1)+'oz)</option>';});
+  h+='</select></div></div>';
+  h+='<div class="row"><div class="field"><label>Amount</label><input id="recv-amt" type="number" step="0.1" placeholder="16"></div>';
+  h+='<div class="field" style="max-width:80px"><label>Unit</label><select id="recv-unit"><option value="oz">oz</option><option value="lb">lb</option></select></div></div>';
+  h+='<div class="row"><div class="field"><label>Cost per lb (update price)</label><input id="recv-cost" type="number" step="0.01" placeholder="5.00"></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-success" onclick="receive()">+ Receive Stock</button></div>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>Use Stock (Making Blends)</h2>';
+  h+='<div class="row"><div class="field"><label>Spice</label><select id="use-item">';
+  state.items.forEach((x,i)=>{h+='<option value="'+i+'">'+esc(x.name)+' ('+x.stockOz.toFixed(1)+'oz)</option>';});
+  h+='</select></div></div>';
+  h+='<div class="row"><div class="field"><label>Amount Used</label><input id="use-amt" type="number" step="0.1" placeholder="2"></div>';
+  h+='<div class="field" style="max-width:80px"><label>Unit</label><select id="use-unit"><option value="oz">oz</option><option value="tbsp">tbsp</option><option value="lb">lb</option></select></div></div>';
+  h+='<div class="row"><div class="field"><label>Blend/Reason (optional)</label><input id="use-reason" placeholder="e.g. BBQ Rub batch #3"></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-danger" onclick="useStock()">- Use Stock</button></div>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>Adjust / Set Stock Level</h2>';
+  h+='<div class="row"><div class="field"><label>Spice</label><select id="adj-item">';
+  state.items.forEach((x,i)=>{h+='<option value="'+i+'">'+esc(x.name)+' ('+x.stockOz.toFixed(1)+'oz)</option>';});
+  h+='</select></div></div>';
+  h+='<div class="row"><div class="field"><label>Set Stock To (oz)</label><input id="adj-amt" type="number" step="0.1"></div>';
+  h+='<div class="field"><label>Reorder Level (oz)</label><input id="adj-reorder" type="number" step="0.1" placeholder="8"></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-warning" onclick="adjust()">Adjust</button></div>';
+  h+='</div>';
+
+  $('tab-add').innerHTML=h;
+};
+
+function toOz(amt,unit){
+  if(unit==='lb') return amt*16;
+  if(unit==='tbsp') return amt*0.5; // ~2 tbsp per oz for ground spices
+  return amt;
+}
+
+function receive(){
+  const i=parseInt($('recv-item').value), amt=parseFloat($('recv-amt').value)||0, unit=$('recv-unit').value;
+  const cost=parseFloat($('recv-cost').value);
+  if(amt<=0){toast('Enter amount');return;}
+  const oz=toOz(amt,unit);
+  state.items[i].stockOz+=oz;
+  if(cost>0) state.items[i].costPerLb=cost;
+  state.log.push({type:'in',item:state.items[i].name,oz:oz,note:amt+' '+unit+' received',time:new Date().toISOString()});
+  save();R.add();toast('+'+oz.toFixed(1)+'oz '+state.items[i].name);
+}
+
+function useStock(){
+  const i=parseInt($('use-item').value), amt=parseFloat($('use-amt').value)||0, unit=$('use-unit').value;
+  const reason=$('use-reason').value.trim();
+  if(amt<=0){toast('Enter amount');return;}
+  const oz=toOz(amt,unit);
+  state.items[i].stockOz=Math.max(0,state.items[i].stockOz-oz);
+  state.log.push({type:'out',item:state.items[i].name,oz:oz,note:(reason?reason+' — ':'')+amt+' '+unit+' used',time:new Date().toISOString()});
+  save();R.add();toast('-'+oz.toFixed(1)+'oz '+state.items[i].name);
+}
+
+function adjust(){
+  const i=parseInt($('adj-item').value), amt=parseFloat($('adj-amt').value);
+  const reorder=parseFloat($('adj-reorder').value);
+  if(isNaN(amt)&&isNaN(reorder)){toast('Enter a value');return;}
+  const old=state.items[i].stockOz;
+  if(!isNaN(amt)){state.items[i].stockOz=amt;state.log.push({type:'adj',item:state.items[i].name,oz:amt-old,note:'Stock adjusted: '+old.toFixed(1)+'oz -> '+amt.toFixed(1)+'oz',time:new Date().toISOString()});}
+  if(!isNaN(reorder)) state.items[i].reorderOz=reorder;
+  save();R.add();toast('Adjusted '+state.items[i].name);
+}
+
+// ========== HISTORY TAB ==========
+R.history = function(){
+  let h='<div class="card"><h2>Stock Movement History</h2>';
+  if(state.log.length===0) h+='<p style="color:#94a3b8;font-size:0.85rem">No movements recorded yet.</p>';
+  [...state.log].reverse().slice(0,100).forEach(entry=>{
+    const badge = entry.type==='in'?'badge-in':entry.type==='out'?'badge-out':'badge-adj';
+    const label = entry.type==='in'?'IN':entry.type==='out'?'OUT':'ADJ';
+    h+='<div class="log-entry">';
+    h+='<div class="log-time">'+new Date(entry.time).toLocaleString()+' <span class="badge '+badge+'">'+label+'</span></div>';
+    h+='<div class="log-action"><strong>'+esc(entry.item)+'</strong>'+(entry.oz!==undefined?' — '+(entry.oz>=0?'+':'')+entry.oz.toFixed(1)+'oz':'')+'</div>';
+    if(entry.note) h+='<div style="font-size:0.75rem;color:#94a3b8;margin-top:2px">'+esc(entry.note)+'</div>';
+    h+='</div>';
+  });
+  h+='<div class="btn-row"><button class="btn btn-danger btn-sm" onclick="clearLog()">Clear History</button>';
+  h+='<button class="btn btn-success btn-sm" onclick="exportLog()">Export CSV</button></div>';
+  h+='</div>';
+  $('tab-history').innerHTML=h;
+};
+function clearLog(){if(!confirm('Clear all history?'))return;state.log=[];save();R.history();toast('Cleared');}
+function exportLog(){
+  let csv='Date,Type,Item,Oz Change,Note\n';
+  state.log.forEach(e=>{csv+=new Date(e.time).toLocaleDateString()+','+e.type+',"'+e.item+'",'+(e.oz||0).toFixed(1)+',"'+(e.note||'').replace(/"/g,'""')+'"\n';});
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='spice-inventory-log.csv';a.click();toast('CSV exported');
+}
+
+// ========== ALERTS TAB ==========
+R.alerts = function(){
+  const low = state.items.filter(x=>x.stockOz>0&&x.stockOz<=x.reorderOz);
+  const out = state.items.filter(x=>x.stockOz<=0);
+
+  let h='';
+  if(out.length>0){
+    h+='<div class="card"><h2 style="color:#f87171">Out of Stock ('+out.length+')</h2>';
+    out.forEach(item=>{
+      h+='<div class="inv-row"><div class="inv-name">'+esc(item.name)+'</div>';
+      h+='<div class="inv-stock stock-out">0 oz</div></div>';
+    });
+    h+='</div>';
+  }
+  if(low.length>0){
+    h+='<div class="card"><h2 style="color:#fbbf24">Low Stock ('+low.length+')</h2>';
+    low.forEach(item=>{
+      h+='<div class="inv-row"><div class="inv-name">'+esc(item.name)+'<div class="inv-detail">Reorder at: '+item.reorderOz+'oz</div></div>';
+      h+='<div class="inv-stock stock-low">'+item.stockOz.toFixed(1)+' oz</div></div>';
+    });
+    h+='</div>';
+  }
+  if(out.length===0&&low.length===0){
+    h+='<div class="card"><p style="text-align:center;color:#4ade80;font-weight:600;padding:20px">All stock levels are good!</p></div>';
+  }
+
+  // Reorder shopping list
+  const reorder=[...out,...low];
+  if(reorder.length>0){
+    h+='<div class="card"><h2>Reorder Shopping List</h2>';
+    h+='<table><tr><th>Spice</th><th>Current</th><th>Reorder At</th><th>Suggested Order</th></tr>';
+    reorder.forEach(item=>{
+      const suggest = Math.max(16, item.reorderOz*2 - item.stockOz); // at least 1 lb
+      h+='<tr><td>'+esc(item.name)+'</td><td>'+item.stockOz.toFixed(1)+'oz</td><td>'+item.reorderOz+'oz</td>';
+      h+='<td style="color:#60a5fa;font-weight:600">'+suggest.toFixed(0)+'oz ('+(suggest/16).toFixed(1)+' lb)</td></tr>';
+    });
+    h+='</table>';
+    h+='<div class="btn-row"><button class="btn btn-primary btn-sm" onclick="copyList()">Copy Shopping List</button></div>';
+    h+='</div>';
+  }
+  $('tab-alerts').innerHTML=h;
+};
+function copyList(){
+  const reorder=[...state.items.filter(x=>x.stockOz<=0),...state.items.filter(x=>x.stockOz>0&&x.stockOz<=x.reorderOz)];
+  let text='SPICE REORDER LIST\n'+new Date().toLocaleDateString()+'\n\n';
+  reorder.forEach(item=>{
+    const suggest=Math.max(16,item.reorderOz*2-item.stockOz);
+    text+=item.name+': '+suggest.toFixed(0)+'oz ('+(suggest/16).toFixed(1)+' lb)\n';
+  });
+  navigator.clipboard.writeText(text).then(()=>toast('Shopping list copied!'));
+}
+
+R.stock();
+</script>
+</body>
+</html>

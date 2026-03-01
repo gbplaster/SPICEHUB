@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spice Biz">
+<meta name="theme-color" content="#0f172a">
+<title>Spice Business Hub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column}
+
+/* Top bar */
+.topbar{background:#1e293b;border-bottom:2px solid #334155;padding:12px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;padding-top:calc(12px + env(safe-area-inset-top))}
+.topbar .menu-btn{background:none;border:none;color:#e2e8f0;font-size:1.4rem;cursor:pointer;padding:4px 8px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.topbar .menu-btn:hover{background:#334155}
+.topbar h1{font-size:1rem;font-weight:700;flex:1}
+.topbar h1 span{color:#f97316}
+.topbar .current-page{font-size:0.75rem;color:#94a3b8;font-weight:400}
+
+/* Sidebar */
+.sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.sidebar-overlay.open{opacity:1;pointer-events:auto}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:280px;background:#1e293b;z-index:300;transform:translateX(-100%);transition:transform 0.3s;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.sidebar.open{transform:translateX(0)}
+.sidebar-header{padding:20px 16px 12px;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between}
+.sidebar-header h2{font-size:1rem;font-weight:700;color:#f97316}
+.sidebar-close{background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;padding:8px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center}
+.nav-section{padding:12px 0}
+.nav-section-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;padding:8px 16px 4px;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 16px;color:#94a3b8;cursor:pointer;font-size:0.85rem;font-weight:500;transition:all 0.15s;border-left:3px solid transparent;min-height:48px}
+.nav-item:hover{background:#263348;color:#e2e8f0}
+.nav-item.active{background:#172033;color:#3b82f6;border-left-color:#3b82f6}
+.nav-icon{font-size:1.1rem;width:24px;text-align:center}
+
+/* Main content */
+.main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{display:none;padding:16px;max-width:900px;margin:0 auto;padding-bottom:80px}
+.page.active{display:block}
+
+/* Shared card/form styles */
+.card{background:#1e293b;border-radius:12px;padding:16px;margin-bottom:16px;border:1px solid #334155}
+.card h2{font-size:1.05rem;margin-bottom:12px;color:#f1f5f9}
+.card h3{font-size:0.9rem;margin-bottom:8px;color:#cbd5e1}
+.row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:end}
+.field{flex:1;min-width:100px}
+.field label{display:block;font-size:0.75rem;color:#94a3b8;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:0.9rem;min-height:44px}
+.field textarea{min-height:60px;resize:vertical;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,0.3)}
+.btn{padding:12px 20px;border-radius:10px;border:none;font-size:0.9rem;font-weight:600;cursor:pointer;min-height:44px;transition:all 0.15s}
+.btn-primary{background:#3b82f6;color:white}.btn-primary:hover{background:#2563eb}
+.btn-secondary{background:#334155;color:#e2e8f0}.btn-secondary:hover{background:#475569}
+.btn-danger{background:#dc2626;color:white}.btn-danger:hover{background:#b91c1c}
+.btn-success{background:#16a34a;color:white}.btn-success:hover{background:#15803d}
+.btn-warning{background:#d97706;color:white}.btn-warning:hover{background:#b45309}
+.btn-sm{padding:8px 14px;font-size:0.8rem;min-height:38px}
+.btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.remove-btn{background:none;border:none;color:#dc2626;cursor:pointer;font-size:1.1rem;padding:8px;min-height:38px}
+.section-sep{border-top:1px solid #334155;margin:14px 0 10px;padding-top:10px}
+.item-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #334155;flex-wrap:wrap;font-size:0.85rem}
+.item-row:last-child{border-bottom:none}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#16a34a;color:white;padding:12px 24px;border-radius:10px;font-weight:600;font-size:0.85rem;z-index:400;opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90vw;text-align:center;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.toast.show{opacity:1}
+.stats-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.stat-box{flex:1;min-width:85px;background:#1e293b;border-radius:10px;padding:12px 8px;text-align:center;border:1px solid #334155}
+.stat-num{font-size:1.3rem;font-weight:700;color:#3b82f6}
+.stat-label{font-size:0.65rem;color:#94a3b8;margin-top:4px}
+.result-box{background:#172033;border:1px solid #334155;border-radius:10px;padding:14px;margin-top:12px}
+.result-row{display:flex;justify-content:space-between;padding:6px 0;font-size:0.85rem;border-bottom:1px solid #1e293b}
+.result-row:last-child{border-bottom:none}
+.result-row .rl{color:#94a3b8}
+.result-row .rv{font-weight:700}
+.green{color:#4ade80}.red{color:#f87171}.blue{color:#60a5fa}
+.highlight-box{background:#1e3a5f;border:1px solid #3b82f6;border-radius:10px;padding:16px;text-align:center;margin-top:12px}
+.highlight-box .big{font-size:1.8rem;font-weight:700;color:#4ade80}
+.highlight-box .sub{font-size:0.75rem;color:#94a3b8;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:8px}
+th{text-align:left;padding:8px 6px;color:#94a3b8;border-bottom:1px solid #475569;font-size:0.7rem;text-transform:uppercase}
+td{padding:8px 6px;border-bottom:1px solid #334155}
+.info-box{background:#172033;border:1px solid #334155;border-radius:8px;padding:12px;font-size:0.75rem;color:#94a3b8;margin-bottom:12px;line-height:1.5}
+.info-box strong{color:#f97316}
+
+/* Markdown rendering */
+.md-content{line-height:1.7;font-size:0.9rem}
+.md-content h1{font-size:1.4rem;font-weight:700;margin:24px 0 12px;color:#f1f5f9;border-bottom:1px solid #334155;padding-bottom:8px}
+.md-content h2{font-size:1.15rem;font-weight:700;margin:20px 0 10px;color:#f97316}
+.md-content h3{font-size:1rem;font-weight:600;margin:16px 0 8px;color:#cbd5e1}
+.md-content p{margin-bottom:12px;color:#cbd5e1}
+.md-content ul,.md-content ol{margin-bottom:12px;padding-left:24px}
+.md-content li{margin-bottom:4px;color:#cbd5e1}
+.md-content strong{color:#e2e8f0}
+.md-content em{color:#94a3b8}
+.md-content hr{border:none;border-top:1px solid #334155;margin:20px 0}
+.md-content table{margin-bottom:16px}
+.md-content code{background:#334155;padding:2px 6px;border-radius:4px;font-size:0.8rem;color:#f97316}
+.md-content pre{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px;overflow-x:auto;margin-bottom:16px;font-size:0.8rem;line-height:1.5}
+.md-content pre code{background:none;padding:0;color:#cbd5e1}
+.md-content blockquote{border-left:3px solid #3b82f6;padding-left:12px;color:#94a3b8;margin-bottom:12px}
+
+/* Label preview */
+.label-preview{background:white;color:black;border-radius:8px;padding:20px;margin-top:12px;font-family:Georgia,serif;max-width:400px;margin-left:auto;margin-right:auto;border:2px solid #333}
+.label-preview .product-name{font-size:1.4rem;font-weight:700;text-align:center;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+.label-preview .tagline{font-size:0.7rem;text-align:center;color:#666;margin-bottom:10px;font-style:italic}
+.label-preview .net-wt{text-align:center;font-size:0.8rem;font-weight:600;margin-bottom:12px;padding:4px 0;border-top:2px solid black;border-bottom:2px solid black}
+.label-preview .ingredients-section{font-size:0.7rem;margin-bottom:8px;line-height:1.4}
+.label-preview .ingredients-section strong{font-size:0.75rem;text-transform:uppercase}
+.label-preview .allergen-section{font-size:0.7rem;font-weight:700;margin-bottom:8px}
+.label-preview .storage{font-size:0.65rem;color:#666;margin-bottom:8px;font-style:italic}
+.label-preview .business-info{font-size:0.6rem;color:#444;text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #ccc;line-height:1.4}
+.label-preview .lot-info{font-size:0.6rem;color:#666;text-align:center;margin-top:6px}
+
+/* Allergen grid */
+.allergen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.allergen-item{display:flex;align-items:center;gap:6px;font-size:0.8rem;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155;cursor:pointer;min-height:40px}
+.allergen-item input{width:18px;height:18px;accent-color:#3b82f6}
+.allergen-item.checked{border-color:#3b82f6;background:#172033}
+
+/* Mode toggle */
+.mode-toggle{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid #475569;font-size:0.65rem;margin-top:4px}
+.mode-toggle button{padding:4px 8px;border:none;background:#0f172a;color:#94a3b8;cursor:pointer;font-size:0.65rem;font-weight:600;min-height:28px}
+.mode-toggle button.active{background:#3b82f6;color:white}
+
+/* Inventory specific */
+.inv-stock{font-size:0.95rem;font-weight:700;min-width:70px;text-align:right}
+.stock-ok{color:#4ade80}.stock-low{color:#fbbf24}.stock-out{color:#f87171}
+.badge{display:inline-block;font-size:0.65rem;padding:2px 8px;border-radius:99px;font-weight:600}
+.badge-in{background:#16a34a33;color:#4ade80}
+.badge-out{background:#dc262633;color:#f87171}
+.badge-adj{background:#d9770633;color:#fbbf24}
+.log-entry{background:#172033;border-radius:8px;padding:10px;margin-bottom:8px;font-size:0.8rem;border:1px solid #334155}
+
+/* Sub-tabs within pages */
+.sub-tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.sub-tab{padding:8px 16px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#94a3b8;font-size:0.8rem;font-weight:600;cursor:pointer;min-height:40px}
+.sub-tab.active{background:#3b82f6;color:white;border-color:#3b82f6}
+
+/* Responsive: show sidebar always on wide screens */
+@media(min-width:900px){
+  body{flex-direction:row}
+  .topbar .menu-btn{display:none}
+  .sidebar{position:relative;transform:none;width:260px;flex-shrink:0;border-right:1px solid #334155}
+  .sidebar-overlay{display:none}
+  .sidebar-close{display:none}
+  .main{flex:1;height:100vh;overflow-y:auto}
+  .topbar{position:sticky;top:0}
+}
+
+@media print{
+  .topbar,.sidebar,.sidebar-overlay,.toast,.sub-tabs,.btn-row{display:none!important}
+  body{background:white;color:black}
+  .page{display:block!important;max-width:100%}
+  .card{border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h2>Spice Business Hub</h2>
+    <button class="sidebar-close" onclick="closeSidebar()">&#10005;</button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Dashboard</div>
+    <div class="nav-item active" onclick="goTo('home')"><span class="nav-icon">&#127968;</span> Home</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Tools</div>
+    <div class="nav-item" onclick="goTo('calculator')"><span class="nav-icon">&#128200;</span> Profit Calculator</div>
+    <div class="nav-item" onclick="goTo('labels')"><span class="nav-icon">&#127991;</span> Label Generator</div>
+    <div class="nav-item" onclick="goTo('inventory')"><span class="nav-icon">&#128230;</span> Inventory Tracker</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Documents</div>
+    <div class="nav-item" onclick="goTo('recipes')"><span class="nav-icon">&#128214;</span> Spice Blend Recipes</div>
+    <div class="nav-item" onclick="goTo('niches')"><span class="nav-icon">&#127793;</span> Niche Markets</div>
+    <div class="nav-item" onclick="goTo('social')"><span class="nav-icon">&#128241;</span> Social Media Guide</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-title">Storefront</div>
+    <div class="nav-item" onclick="goTo('store')"><span class="nav-icon">&#128722;</span> Product Showcase</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <button class="menu-btn" onclick="openSidebar()">&#9776;</button>
+    <h1>Spice <span>Business</span> Hub <span class="current-page" id="current-page-label">Home</span></h1>
+  </div>
+
+  <!-- ==================== HOME ==================== -->
+  <div class="page active" id="page-home">
+    <div class="card">
+      <h2>Welcome to Your Spice Business Hub</h2>
+      <p style="color:#94a3b8;font-size:0.9rem;line-height:1.6;margin-bottom:16px">
+        Everything you need to run your spice blend business — all in one place. Use the sidebar (or menu button on mobile) to navigate between tools and documents.
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('calculator')">
+          <div style="font-size:2rem;margin-bottom:8px">&#128200;</div>
+          <h3>Profit Calculator</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">Build blends, calculate costs, see margins and projections</p>
+        </div>
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('labels')">
+          <div style="font-size:2rem;margin-bottom:8px">&#127991;</div>
+          <h3>Label Generator</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">Create FDA-compliant labels and print them</p>
+        </div>
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('inventory')">
+          <div style="font-size:2rem;margin-bottom:8px">&#128230;</div>
+          <h3>Inventory Tracker</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">Track stock levels, usage, and reorder alerts</p>
+        </div>
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('recipes')">
+          <div style="font-size:2rem;margin-bottom:8px">&#128214;</div>
+          <h3>15 Blend Recipes</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">Full recipes with measurements and cost estimates</p>
+        </div>
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('niches')">
+          <div style="font-size:2rem;margin-bottom:8px">&#127793;</div>
+          <h3>Niche Markets</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">5 market options with competition and strategy analysis</p>
+        </div>
+        <div class="card" style="cursor:pointer;margin:0;text-align:center" onclick="goTo('social')">
+          <div style="font-size:2rem;margin-bottom:8px">&#128241;</div>
+          <h3>Social Media Guide</h3>
+          <p style="font-size:0.75rem;color:#94a3b8">Video templates, content calendar, 50+ post ideas</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFIT CALCULATOR ==================== -->
+  <div class="page" id="page-calculator">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="calcTab('ingredients')">Ingredients</button>
+      <button class="sub-tab" onclick="calcTab('blend')">Build Blend</button>
+      <button class="sub-tab" onclick="calcTab('pricing')">Pricing</button>
+      <button class="sub-tab" onclick="calcTab('projections')">Projections</button>
+    </div>
+    <div id="calc-content"></div>
+  </div>
+
+  <!-- ==================== LABEL GENERATOR ==================== -->
+  <div class="page" id="page-labels">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="labelTab('business')">Business Info</button>
+      <button class="sub-tab" onclick="labelTab('product')">Product</button>
+      <button class="sub-tab" onclick="labelTab('preview')">Preview</button>
+      <button class="sub-tab" onclick="labelTab('saved')">Saved</button>
+    </div>
+    <div id="label-content"></div>
+  </div>
+
+  <!-- ==================== INVENTORY TRACKER ==================== -->
+  <div class="page" id="page-inventory">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="invTab('stock')">Stock</button>
+      <button class="sub-tab" onclick="invTab('add')">Add/Use</button>
+      <button class="sub-tab" onclick="invTab('history')">History</button>
+      <button class="sub-tab" onclick="invTab('alerts')">Alerts</button>
+    </div>
+    <div id="inv-content"></div>
+  </div>
+
+  <!-- ==================== DOCUMENTS ==================== -->
+  <div class="page" id="page-recipes"><div class="card"><div class="md-content" id="md-recipes"></div></div></div>
+  <div class="page" id="page-niches"><div class="card"><div class="md-content" id="md-niches"></div></div></div>
+  <div class="page" id="page-social"><div class="card"><div class="md-content" id="md-social"></div></div></div>
+
+  <!-- ==================== STORE ==================== -->
+  <div class="page" id="page-store"><div id="store-content"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// NAVIGATION
+// ============================================================
+const PAGE_LABELS = {home:'Home',calculator:'Profit Calculator',labels:'Label Generator',inventory:'Inventory Tracker',recipes:'Spice Blend Recipes',niches:'Niche Markets',social:'Social Media Guide',store:'Product Showcase'};
+let currentPage = 'home';
+
+function openSidebar(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('open');}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+function goTo(page){
+  currentPage=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim()===PAGE_LABELS[page])n.classList.add('active');});
+  // match by onclick attr as backup
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    const oc=n.getAttribute('onclick')||'';
+    if(oc.includes("'"+page+"'"))n.classList.add('active');
+  });
+  document.getElementById('current-page-label').textContent=PAGE_LABELS[page]||page;
+  closeSidebar();
+  // Init page content
+  if(page==='calculator')calcTab('ingredients');
+  if(page==='labels')labelTab('business');
+  if(page==='inventory')invTab('stock');
+  if(page==='recipes'&&!document.getElementById('md-recipes').innerHTML)renderMd('recipes',RECIPES_MD);
+  if(page==='niches'&&!document.getElementById('md-niches').innerHTML)renderMd('niches',NICHES_MD);
+  if(page==='social'&&!document.getElementById('md-social').innerHTML)renderMd('social',SOCIAL_MD);
+  if(page==='store')renderStore();
+  window.scrollTo(0,0);
+}
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+function money(n){return'$'+n.toFixed(2);}
+function pct(n){return n.toFixed(1)+'%';}
+
+// ============================================================
+// SIMPLE MARKDOWN RENDERER
+// ============================================================
+function renderMd(id,text){
+  let html=text
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^---$/gm,'<hr>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/^\| (.+)$/gm,(match)=>{
+      const cells=match.split('|').filter(c=>c.trim());
+      return'<tr>'+cells.map(c=>'<td>'+c.trim()+'</td>').join('')+'</tr>';
+    })
+    .replace(/^- (.+)$/gm,'<li>$1</li>')
+    .replace(/^\d+\. (.+)$/gm,'<li>$1</li>');
+  // Wrap consecutive <li> in <ul>
+  html=html.replace(/((?:<li>.*<\/li>\n?)+)/g,'<ul>$1</ul>');
+  // Wrap consecutive <tr> in <table>
+  html=html.replace(/((?:<tr>.*<\/tr>\n?)+)/g,(m)=>{
+    const rows=m.trim().split('\n');
+    // Check if second row is separator
+    if(rows.length>1&&rows[1].includes('---')){
+      const header=rows[0].replace(/<td>/g,'<th>').replace(/<\/td>/g,'</th>');
+      return'<table>'+header+rows.slice(2).join('\n')+'</table>';
+    }
+    return'<table>'+m+'</table>';
+  });
+  // Remove separator rows
+  html=html.replace(/<tr><td>[\s\-|]+<\/td><\/tr>/g,'');
+  // Paragraphs for remaining text
+  html=html.split('\n').map(line=>{
+    if(!line.trim())return'';
+    if(line.startsWith('<'))return line;
+    return'<p>'+line+'</p>';
+  }).join('\n');
+  // Handle ```code blocks```
+  html=html.replace(/<p>```(\w*)<\/p>([\s\S]*?)<p>```<\/p>/g,(m,lang,code)=>{
+    return'<pre><code>'+code.replace(/<\/?p>/g,'\n').trim()+'</code></pre>';
+  });
+  document.getElementById('md-'+id).innerHTML=html;
+}
+
+// ============================================================
+// PROFIT CALCULATOR
+// ============================================================
+const DEFAULT_INGREDIENTS=[
+  {name:'Smoked Paprika',costPerLb:4.50},{name:'Garlic Powder',costPerLb:5.00},
+  {name:'Onion Powder',costPerLb:4.00},{name:'Black Pepper',costPerLb:7.00},
+  {name:'Cumin',costPerLb:5.50},{name:'Cayenne Pepper',costPerLb:5.00},
+  {name:'Brown Sugar',costPerLb:1.50},{name:'Chili Powder',costPerLb:4.50},
+  {name:'Dried Thyme',costPerLb:8.00},{name:'Dried Oregano',costPerLb:6.00},
+  {name:'Cinnamon',costPerLb:5.00},{name:'Turmeric',costPerLb:4.00},
+  {name:'Ginger Ground',costPerLb:5.50},{name:'White Pepper',costPerLb:9.00},
+  {name:'Allspice',costPerLb:7.00},{name:'Dry Mustard',costPerLb:5.00},
+  {name:'Coriander',costPerLb:4.50},{name:'Crushed Red Pepper',costPerLb:4.00},
+  {name:'Cocoa Powder',costPerLb:4.50},{name:'Nutmeg',costPerLb:10.00},
+  {name:'Cardamom',costPerLb:18.00},{name:'Cloves Ground',costPerLb:12.00},
+  {name:'Salt (Kosher)',costPerLb:1.00},{name:'Sesame Seeds',costPerLb:4.00},
+  {name:'Habanero Powder',costPerLb:15.00},{name:'Ghost Pepper Powder',costPerLb:25.00},
+  {name:'Carolina Reaper Powder',costPerLb:35.00},{name:'Dried Parsley',costPerLb:6.00},
+  {name:'Dried Dill',costPerLb:8.00},{name:'Dried Basil',costPerLb:7.00},
+  {name:'Rosemary',costPerLb:6.50},{name:'Italian Seasoning',costPerLb:6.00},
+  {name:'Poppy Seeds',costPerLb:6.00},
+];
+
+let calc={
+  ingredients:JSON.parse(localStorage.getItem('pc_ingredients')||'null')||JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS)),
+  blends:JSON.parse(localStorage.getItem('pc_blends')||'[]'),
+  cur:JSON.parse(localStorage.getItem('pc_current')||'null')||{name:'',items:[],jarSizeOz:4},
+  pkg:JSON.parse(localStorage.getItem('pc_packaging')||'null')||{jarCost:0.50,labelCost:0.15,capLiner:0.05,shippingBox:0.30,other:0},
+  pr:JSON.parse(localStorage.getItem('pc_pricing')||'null')||{sellPrice:10.00,jarsPerMonth:100,boothCost:50},
+};
+function calcSave(){
+  localStorage.setItem('pc_ingredients',JSON.stringify(calc.ingredients));
+  localStorage.setItem('pc_blends',JSON.stringify(calc.blends));
+  localStorage.setItem('pc_current',JSON.stringify(calc.cur));
+  localStorage.setItem('pc_packaging',JSON.stringify(calc.pkg));
+  localStorage.setItem('pc_pricing',JSON.stringify(calc.pr));
+}
+function cptOz(c){return c/16;} function cptTbsp(c){return c/32;}
+let calcCurTab='ingredients';
+
+function calcTab(t){
+  calcCurTab=t;
+  document.querySelectorAll('#page-calculator .sub-tab').forEach((b,i)=>b.classList.toggle('active',['ingredients','blend','pricing','projections'][i]===t));
+  calcRender[t]();
+}
+const calcRender={};
+
+calcRender.ingredients=function(){
+  let h='<div class="card"><h2>Bulk Spice Ingredients</h2><p style="font-size:0.75rem;color:#94a3b8;margin-bottom:12px">Enter your bulk purchase price per pound.</p>';
+  calc.ingredients.forEach((ing,i)=>{
+    h+='<div class="item-row"><span style="flex:1;font-weight:500">'+esc(ing.name)+'<div style="font-size:0.7rem;color:#94a3b8">'+money(cptOz(ing.costPerLb))+'/oz · '+money(cptTbsp(ing.costPerLb))+'/tbsp</div></span>';
+    h+='<div style="width:85px"><input type="number" step="0.01" value="'+ing.costPerLb+'" onchange="calc.ingredients['+i+'].costPerLb=parseFloat(this.value)||0;calcSave();calcRender.ingredients()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;text-align:center;min-height:44px;font-size:0.9rem"><div style="font-size:0.6rem;color:#64748b;text-align:center">$/lb</div></div>';
+    h+='<button class="remove-btn" onclick="calc.ingredients.splice('+i+',1);calcSave();calcRender.ingredients()">x</button></div>';
+  });
+  h+='<div class="section-sep"></div><div class="row"><div class="field"><label>New Ingredient</label><input id="ci-name" placeholder="Name"></div>';
+  h+='<div class="field" style="max-width:90px"><label>$/lb</label><input id="ci-cost" type="number" step="0.01" placeholder="5.00"></div>';
+  h+='<button class="btn btn-primary btn-sm" style="align-self:end" onclick="ciAdd()">Add</button></div>';
+  h+='<div class="btn-row"><button class="btn btn-danger btn-sm" onclick="if(confirm(\'Reset?\')){calc.ingredients=JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));calcSave();calcRender.ingredients();toast(\'Reset\')}">Reset Defaults</button></div></div>';
+  document.getElementById('calc-content').innerHTML=h;
+};
+function ciAdd(){const n=document.getElementById('ci-name').value.trim(),c=parseFloat(document.getElementById('ci-cost').value)||0;if(!n){toast('Enter name');return;}calc.ingredients.push({name:n,costPerLb:c});calcSave();calcRender.ingredients();toast(n+' added');}
+
+calcRender.blend=function(){
+  const b=calc.cur;
+  let h='<div class="card"><h2>Build a Blend</h2>';
+  h+='<div class="row"><div class="field"><label>Blend Name</label><input value="'+esc(b.name)+'" onchange="calc.cur.name=this.value;calcSave()" placeholder="e.g. Classic BBQ Rub"></div>';
+  h+='<div class="field" style="max-width:100px"><label>Jar Size (oz)</label><input type="number" step="0.5" value="'+b.jarSizeOz+'" onchange="calc.cur.jarSizeOz=parseFloat(this.value)||4;calcSave();calcRender.blend()"></div></div>';
+  h+='<h3>Ingredients in Blend</h3>';
+  if(!b.items.length)h+='<p style="font-size:0.8rem;color:#64748b">No ingredients yet.</p>';
+  let totalCost=0;
+  b.items.forEach((item,i)=>{
+    const ing=calc.ingredients.find(x=>x.name===item.name);
+    const c=ing?cptTbsp(ing.costPerLb):0;const lc=c*item.tbsp;totalCost+=lc;
+    h+='<div class="item-row"><span style="flex:1;font-weight:500">'+esc(item.name)+'<div style="font-size:0.7rem;color:#94a3b8">'+money(c)+'/tbsp · Line: '+money(lc)+'</div></span>';
+    h+='<div style="width:65px"><input type="number" step="0.25" value="'+item.tbsp+'" onchange="calc.cur.items['+i+'].tbsp=parseFloat(this.value)||0;calcSave();calcRender.blend()" style="width:100%;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;text-align:center;min-height:44px"><div style="font-size:0.6rem;color:#64748b;text-align:center">tbsp</div></div>';
+    h+='<button class="remove-btn" onclick="calc.cur.items.splice('+i+',1);calcSave();calcRender.blend()">x</button></div>';
+  });
+  const tTbsp=b.items.reduce((s,x)=>s+x.tbsp,0),tOz=tTbsp/2;
+  const jpb=b.jarSizeOz>0?tOz/b.jarSizeOz:0,cpj=jpb>0?totalCost/jpb:0;
+  if(b.items.length){
+    h+='<div class="result-box"><div class="result-row"><span class="rl">Batch cost</span><span class="rv">'+money(totalCost)+'</span></div>';
+    h+='<div class="result-row"><span class="rl">Batch volume</span><span class="rv">'+tTbsp+' tbsp (~'+tOz.toFixed(1)+' oz)</span></div>';
+    h+='<div class="result-row"><span class="rl">Jars per batch</span><span class="rv">'+jpb.toFixed(1)+'</span></div>';
+    h+='<div class="result-row"><span class="rl">Ingredient cost/jar</span><span class="rv blue">'+money(cpj)+'</span></div></div>';
+  }
+  h+='<div class="section-sep"></div><div class="row"><div class="field"><label>Add Ingredient</label><select id="cb-sel"><option value="">Select...</option>';
+  calc.ingredients.forEach(ing=>{h+='<option value="'+esc(ing.name)+'">'+esc(ing.name)+'</option>';});
+  h+='</select></div><div class="field" style="max-width:70px"><label>tbsp</label><input id="cb-tbsp" type="number" step="0.25" value="1"></div>';
+  h+='<button class="btn btn-primary btn-sm" style="align-self:end" onclick="cbAdd()">Add</button></div>';
+  h+='<div class="btn-row"><button class="btn btn-primary btn-sm" onclick="cbSave()">Save Blend</button><button class="btn btn-secondary btn-sm" onclick="calc.cur={name:\'\',items:[],jarSizeOz:4};calcSave();calcRender.blend()">New</button></div>';
+  if(calc.blends.length){
+    h+='<div class="section-sep"></div><h3>Saved Blends</h3>';
+    calc.blends.forEach((bl,i)=>{
+      h+='<div class="item-row"><span style="flex:1;font-weight:500">'+esc(bl.name)+'<div style="font-size:0.7rem;color:#94a3b8">'+bl.items.length+' ingredients</div></span>';
+      h+='<button class="btn btn-primary btn-sm" style="padding:6px 12px" onclick="calc.cur=JSON.parse(JSON.stringify(calc.blends['+i+']));calcSave();calcRender.blend()">Load</button>';
+      h+='<button class="remove-btn" onclick="if(confirm(\'Delete?\')){calc.blends.splice('+i+',1);calcSave();calcRender.blend()}">x</button></div>';
+    });
+  }
+  h+='</div>';
+  document.getElementById('calc-content').innerHTML=h;
+};
+function cbAdd(){const n=document.getElementById('cb-sel').value,t=parseFloat(document.getElementById('cb-tbsp').value)||1;if(!n){toast('Select ingredient');return;}const ex=calc.cur.items.find(x=>x.name===n);if(ex)ex.tbsp+=t;else calc.cur.items.push({name:n,tbsp:t});calcSave();calcRender.blend();}
+function cbSave(){if(!calc.cur.name){toast('Enter blend name');return;}const idx=calc.blends.findIndex(x=>x.name===calc.cur.name);if(idx>=0)calc.blends[idx]=JSON.parse(JSON.stringify(calc.cur));else calc.blends.push(JSON.parse(JSON.stringify(calc.cur)));calcSave();calcRender.blend();toast('Saved!');}
+
+function getCalcNumbers(){
+  const b=calc.cur;let totalCost=0;
+  b.items.forEach(item=>{const ing=calc.ingredients.find(x=>x.name===item.name);if(ing)totalCost+=cptTbsp(ing.costPerLb)*item.tbsp;});
+  const tTbsp=b.items.reduce((s,x)=>s+x.tbsp,0),tOz=tTbsp/2;
+  const jpb=b.jarSizeOz>0?tOz/b.jarSizeOz:0;
+  const ipj=jpb>0?totalCost/jpb:0;
+  const p=calc.pkg;const ppj=p.jarCost+p.labelCost+p.capLiner+p.shippingBox+p.other;
+  const tcpj=ipj+ppj;const prof=calc.pr.sellPrice-tcpj;
+  const marg=calc.pr.sellPrice>0?(prof/calc.pr.sellPrice)*100:0;
+  return{ipj,ppj,tcpj,prof,marg};
+}
+
+calcRender.pricing=function(){
+  const b=calc.cur,p=calc.pkg,pr=calc.pr,n=getCalcNumbers();
+  let h='<div class="card"><h2>Pricing: '+(b.name||'(no blend)')+'</h2>';
+  if(!b.items.length)h+='<p style="color:#f97316;font-size:0.85rem">Build a blend first.</p>';
+  h+='<h3>Packaging Costs (per jar)</h3>';
+  h+='<div class="row"><div class="field"><label>Jar</label><input type="number" step="0.01" value="'+p.jarCost+'" onchange="calc.pkg.jarCost=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div>';
+  h+='<div class="field"><label>Label</label><input type="number" step="0.01" value="'+p.labelCost+'" onchange="calc.pkg.labelCost=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div>';
+  h+='<div class="field"><label>Cap/Liner</label><input type="number" step="0.01" value="'+p.capLiner+'" onchange="calc.pkg.capLiner=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div></div>';
+  h+='<div class="row"><div class="field"><label>Ship Box</label><input type="number" step="0.01" value="'+p.shippingBox+'" onchange="calc.pkg.shippingBox=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div>';
+  h+='<div class="field"><label>Other</label><input type="number" step="0.01" value="'+p.other+'" onchange="calc.pkg.other=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div></div>';
+  h+='<div class="section-sep"></div><h3>Sell Price</h3>';
+  h+='<div class="row"><div class="field"><label>Price per Jar ($)</label><input type="number" step="0.50" value="'+pr.sellPrice+'" onchange="calc.pr.sellPrice=parseFloat(this.value)||0;calcSave();calcRender.pricing()"></div></div>';
+  h+='<div class="result-box">';
+  h+='<div class="result-row"><span class="rl">Ingredients/jar</span><span class="rv">'+money(n.ipj)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Packaging/jar</span><span class="rv">'+money(n.ppj)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Total cost/jar</span><span class="rv blue">'+money(n.tcpj)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Profit/jar</span><span class="rv '+(n.prof>=0?'green':'red')+'">'+money(n.prof)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Margin</span><span class="rv '+(n.marg>=0?'green':'red')+'">'+pct(n.marg)+'</span></div></div>';
+  h+='<div class="highlight-box"><div class="big">'+money(n.prof)+'</div><div class="sub">profit per jar ('+pct(n.marg)+' margin)</div></div>';
+  h+='<div class="section-sep"></div><h3>Platform Fee Comparison</h3>';
+  const plats=[{n:'Your Website',f:0.03,d:'~3%'},{n:'Etsy',f:0.12,d:'~12%'},{n:'Amazon FBA',f:0.35,d:'~35%'}];
+  h+='<table><tr><th>Platform</th><th>Fees</th><th>You Keep</th><th>Profit</th></tr>';
+  plats.forEach(pl=>{const k=pr.sellPrice*(1-pl.f),pf=k-n.tcpj;
+    h+='<tr><td>'+pl.n+'<div style="font-size:0.6rem;color:#64748b">'+pl.d+'</div></td><td>'+money(pr.sellPrice*pl.f)+'</td><td>'+money(k)+'</td><td style="color:'+(pf>=0?'#4ade80':'#f87171')+'">'+money(pf)+'</td></tr>';
+  });
+  h+='</table></div>';
+  document.getElementById('calc-content').innerHTML=h;
+};
+
+calcRender.projections=function(){
+  const pr=calc.pr,n=getCalcNumbers();
+  const mRev=pr.jarsPerMonth*pr.sellPrice,mCost=pr.jarsPerMonth*n.tcpj,mProf=mRev-mCost;
+  let h='<div class="card"><h2>Sales Projections</h2>';
+  h+='<div class="row"><div class="field"><label>Jars/Month</label><input type="number" value="'+pr.jarsPerMonth+'" onchange="calc.pr.jarsPerMonth=parseInt(this.value)||0;calcSave();calcRender.projections()"></div>';
+  h+='<div class="field"><label>Price/Jar</label><input type="number" step="0.50" value="'+pr.sellPrice+'" onchange="calc.pr.sellPrice=parseFloat(this.value)||0;calcSave();calcRender.projections()"></div></div>';
+  h+='<div class="result-box">';
+  h+='<div class="result-row"><span class="rl">Monthly Revenue</span><span class="rv blue">'+money(mRev)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Monthly Costs</span><span class="rv">'+money(mCost)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Monthly Profit</span><span class="rv '+(mProf>=0?'green':'red')+'">'+money(mProf)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Annual Revenue</span><span class="rv blue">'+money(mRev*12)+'</span></div>';
+  h+='<div class="result-row"><span class="rl">Annual Profit</span><span class="rv '+(mProf>=0?'green':'red')+'">'+money(mProf*12)+'</span></div></div>';
+  h+='<div class="highlight-box"><div class="big">'+money(mProf)+'</div><div class="sub">monthly profit</div></div>';
+  h+='<div class="section-sep"></div><h3>Volume Scaling</h3>';
+  h+='<table><tr><th>Jars/Mo</th><th>Revenue</th><th>Cost</th><th>Profit</th></tr>';
+  [25,50,100,200,500,1000].forEach(j=>{const r=j*pr.sellPrice,c=j*n.tcpj,p=r-c;
+    h+='<tr'+(j===pr.jarsPerMonth?' style="background:#1e3a5f"':'')+'><td>'+j+'</td><td>'+money(r)+'</td><td>'+money(c)+'</td><td style="color:'+(p>=0?'#4ade80':'#f87171')+'">'+money(p)+'</td></tr>';
+  });
+  h+='</table>';
+  h+='<div class="section-sep"></div><h3>Price Points</h3>';
+  h+='<table><tr><th>Price</th><th>Profit/Jar</th><th>Margin</th><th>Mo Profit</th></tr>';
+  [6,8,10,12,14,16].forEach(price=>{const p=price-n.tcpj,m=price>0?(p/price)*100:0;
+    h+='<tr'+(price===pr.sellPrice?' style="background:#1e3a5f"':'')+'><td>'+money(price)+'</td><td style="color:'+(p>=0?'#4ade80':'#f87171')+'">'+money(p)+'</td><td>'+pct(m)+'</td><td style="color:'+(p>=0?'#4ade80':'#f87171')+'">'+money(p*pr.jarsPerMonth)+'</td></tr>';
+  });
+  h+='</table></div>';
+  document.getElementById('calc-content').innerHTML=h;
+};
+
+// ============================================================
+// LABEL GENERATOR
+// ============================================================
+const ALLERGENS=['Sesame','Mustard','Soy','Wheat/Gluten','Tree Nuts','Peanuts','Milk','Eggs','Fish','Shellfish'];
+let lbl={
+  biz:JSON.parse(localStorage.getItem('lg_biz')||'null')||{name:'',street:'',city:'',st:'',zip:'',website:'',phone:''},
+  prod:JSON.parse(localStorage.getItem('lg_prod')||'null')||{name:'',tagline:'',netWtOz:4,ingredients:[],allergens:[],lot:'',bestBy:'',storage:'Store in a cool, dry place.'},
+  saved:JSON.parse(localStorage.getItem('lg_saved')||'[]'),
+  printLayout:4,
+};
+function lblSave(){localStorage.setItem('lg_biz',JSON.stringify(lbl.biz));localStorage.setItem('lg_prod',JSON.stringify(lbl.prod));localStorage.setItem('lg_saved',JSON.stringify(lbl.saved));}
+let lblCurTab='business';
+
+function labelTab(t){
+  lblCurTab=t;
+  document.querySelectorAll('#page-labels .sub-tab').forEach((b,i)=>b.classList.toggle('active',['business','product','preview','saved'][i]===t));
+  lblRender[t]();
+}
+const lblRender={};
+
+lblRender.business=function(){
+  const b=lbl.biz;
+  let h='<div class="card"><h2>Business Information</h2>';
+  h+='<div class="info-box"><strong>FDA Requirement:</strong> Your business name and address must appear on every food label.</div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Business Name</label><input value="'+esc(b.name)+'" onchange="lbl.biz.name=this.value;lblSave()"></div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Street</label><input value="'+esc(b.street)+'" onchange="lbl.biz.street=this.value;lblSave()"></div>';
+  h+='<div class="row"><div class="field"><label>City</label><input value="'+esc(b.city)+'" onchange="lbl.biz.city=this.value;lblSave()"></div>';
+  h+='<div class="field" style="max-width:80px"><label>State</label><input value="'+esc(b.st)+'" onchange="lbl.biz.st=this.value;lblSave()" maxlength="2"></div>';
+  h+='<div class="field" style="max-width:100px"><label>ZIP</label><input value="'+esc(b.zip)+'" onchange="lbl.biz.zip=this.value;lblSave()"></div></div>';
+  h+='<div class="row"><div class="field"><label>Website</label><input value="'+esc(b.website)+'" onchange="lbl.biz.website=this.value;lblSave()"></div>';
+  h+='<div class="field"><label>Phone</label><input value="'+esc(b.phone)+'" onchange="lbl.biz.phone=this.value;lblSave()"></div></div></div>';
+  document.getElementById('label-content').innerHTML=h;
+};
+
+lblRender.product=function(){
+  const p=lbl.prod;
+  let h='<div class="card"><h2>Product Details</h2>';
+  h+='<div class="row"><div class="field"><label>Product Name</label><input value="'+esc(p.name)+'" onchange="lbl.prod.name=this.value;lblSave()"></div></div>';
+  h+='<div class="row"><div class="field"><label>Tagline</label><input value="'+esc(p.tagline)+'" onchange="lbl.prod.tagline=this.value;lblSave()"></div></div>';
+  h+='<div class="row"><div class="field" style="max-width:110px"><label>Net Weight (oz)</label><input type="number" step="0.1" value="'+p.netWtOz+'" onchange="lbl.prod.netWtOz=parseFloat(this.value)||0;lblSave()"></div>';
+  h+='<div class="field"><label>Lot #</label><input value="'+esc(p.lot)+'" onchange="lbl.prod.lot=this.value;lblSave()"></div>';
+  h+='<div class="field"><label>Best By</label><input type="date" value="'+esc(p.bestBy)+'" onchange="lbl.prod.bestBy=this.value;lblSave()"></div></div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Storage</label><input value="'+esc(p.storage)+'" onchange="lbl.prod.storage=this.value;lblSave()"></div></div>';
+
+  h+='<div class="card"><h2>Ingredients (in order of predominance)</h2>';
+  p.ingredients.forEach((ing,i)=>{
+    h+='<div class="item-row">';
+    if(i>0)h+='<button style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:4px" onclick="const a=lbl.prod.ingredients;[a['+i+'],a['+(i-1)+']]=[a['+(i-1)+'],a['+i+']];lblSave();lblRender.product()">&#9650;</button>';
+    if(i<p.ingredients.length-1)h+='<button style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:4px" onclick="const a=lbl.prod.ingredients;[a['+i+'],a['+(i+1)+']]=[a['+(i+1)+'],a['+i+']];lblSave();lblRender.product()">&#9660;</button>';
+    h+='<span style="flex:1">'+esc(ing)+'</span><button class="remove-btn" onclick="lbl.prod.ingredients.splice('+i+',1);lblSave();lblRender.product()">x</button></div>';
+  });
+  h+='<div class="row" style="margin-top:8px"><div class="field"><input id="li-name" placeholder="Ingredient" onkeydown="if(event.key===\'Enter\')liAdd()"></div><button class="btn btn-primary btn-sm" onclick="liAdd()">Add</button></div></div>';
+
+  h+='<div class="card"><h2>Allergens</h2><div class="allergen-grid">';
+  ALLERGENS.forEach(a=>{const c=p.allergens.includes(a);
+    h+='<label class="allergen-item'+(c?' checked':'')+'"><input type="checkbox" '+(c?'checked':'')+' onchange="const i=lbl.prod.allergens.indexOf(\''+a+'\');if(i>=0)lbl.prod.allergens.splice(i,1);else lbl.prod.allergens.push(\''+a+'\');lblSave();lblRender.product()"> '+esc(a)+'</label>';
+  });
+  h+='</div></div>';
+  document.getElementById('label-content').innerHTML=h;
+};
+function liAdd(){const el=document.getElementById('li-name'),v=el.value.trim();if(!v)return;lbl.prod.ingredients.push(v);el.value='';lblSave();lblRender.product();}
+
+function buildLabelHTML(){
+  const p=lbl.prod,b=lbl.biz,g=(p.netWtOz*28.3495).toFixed(0);
+  let h='<div class="label-preview"><div class="product-name">'+esc(p.name||'Product Name')+'</div>';
+  if(p.tagline)h+='<div class="tagline">'+esc(p.tagline)+'</div>';
+  h+='<div class="net-wt">NET WT '+p.netWtOz+' OZ ('+g+'g)</div>';
+  if(p.ingredients.length)h+='<div class="ingredients-section"><strong>Ingredients: </strong>'+esc(p.ingredients.join(', '))+'.</div>';
+  if(p.allergens.length)h+='<div class="allergen-section">Contains: '+esc(p.allergens.join(', '))+'</div>';
+  if(p.storage)h+='<div class="storage">'+esc(p.storage)+'</div>';
+  let biz='';if(b.name)biz+='Distributed by: '+esc(b.name);
+  const addr=[b.street,[b.city,b.st].filter(Boolean).join(', '),b.zip].filter(Boolean).join(', ');
+  if(addr)biz+='<br>'+esc(addr);if(b.website)biz+='<br>'+esc(b.website);
+  if(biz)h+='<div class="business-info">'+biz+'</div>';
+  if(p.lot||p.bestBy){let l=[];if(p.lot)l.push(p.lot);if(p.bestBy)l.push('Best By: '+p.bestBy);h+='<div class="lot-info">'+esc(l.join(' | '))+'</div>';}
+  h+='</div>';return h;
+}
+
+lblRender.preview=function(){
+  let h='<div class="card"><h2>Label Preview</h2>'+buildLabelHTML();
+  h+='<div class="section-sep"></div><div class="row"><div class="field"><label>Labels/Page</label><select onchange="lbl.printLayout=parseInt(this.value)">';
+  [1,2,4,6].forEach(n=>{h+='<option value="'+n+'"'+(lbl.printLayout===n?' selected':'')+'>'+n+'</option>';});
+  h+='</select></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-primary" onclick="printLabels()">Print Labels</button>';
+  h+='<button class="btn btn-success btn-sm" onclick="lblSaveProd()">Save Label</button></div></div>';
+  document.getElementById('label-content').innerHTML=h;
+};
+
+function printLabels(){
+  const label=buildLabelHTML(),n=lbl.printLayout;
+  let html='<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Georgia,serif;padding:10px}.grid{display:grid;grid-template-columns:repeat('+(n<=2?n:2)+',1fr);gap:16px;max-width:8in}.label-preview{background:white;color:black;border-radius:4px;padding:16px;border:1px solid #999;page-break-inside:avoid}.label-preview .product-name{font-size:1.2rem;font-weight:700;text-align:center;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}.label-preview .tagline{font-size:0.65rem;text-align:center;color:#666;margin-bottom:8px;font-style:italic}.label-preview .net-wt{text-align:center;font-size:0.75rem;font-weight:600;margin-bottom:10px;padding:3px 0;border-top:2px solid black;border-bottom:2px solid black}.label-preview .ingredients-section{font-size:0.65rem;margin-bottom:6px;line-height:1.4}.label-preview .ingredients-section strong{font-size:0.7rem;text-transform:uppercase}.label-preview .allergen-section{font-size:0.65rem;font-weight:700;margin-bottom:6px}.label-preview .storage{font-size:0.6rem;color:#666;margin-bottom:6px;font-style:italic}.label-preview .business-info{font-size:0.55rem;color:#444;text-align:center;margin-top:6px;padding-top:6px;border-top:1px solid #ccc;line-height:1.4}.label-preview .lot-info{font-size:0.55rem;color:#666;text-align:center;margin-top:4px}</style></head><body><div class="grid">';
+  for(let i=0;i<n;i++)html+=label;
+  html+='</div></body></html>';
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>w.print(),500);
+}
+
+function lblSaveProd(){if(!lbl.prod.name){toast('Enter product name');return;}const idx=lbl.saved.findIndex(x=>x.name===lbl.prod.name);const c=JSON.parse(JSON.stringify(lbl.prod));if(idx>=0)lbl.saved[idx]=c;else lbl.saved.push(c);lblSave();toast('Label saved!');}
+
+lblRender.saved=function(){
+  let h='<div class="card"><h2>Saved Labels</h2>';
+  if(!lbl.saved.length)h+='<p style="color:#94a3b8;font-size:0.85rem">No saved labels yet.</p>';
+  lbl.saved.forEach((p,i)=>{
+    h+='<div class="item-row"><span style="flex:1;font-weight:500">'+esc(p.name)+'<div style="font-size:0.7rem;color:#94a3b8">'+p.netWtOz+'oz · '+p.ingredients.length+' ingredients</div></span>';
+    h+='<button class="btn btn-primary btn-sm" style="padding:6px 12px" onclick="lbl.prod=JSON.parse(JSON.stringify(lbl.saved['+i+']));lblSave();labelTab(\'product\');toast(\'Loaded\')">Load</button>';
+    h+='<button class="remove-btn" onclick="if(confirm(\'Delete?\')){lbl.saved.splice('+i+',1);lblSave();lblRender.saved()}">x</button></div>';
+  });
+  h+='</div>';
+  document.getElementById('label-content').innerHTML=h;
+};
+
+// ============================================================
+// INVENTORY TRACKER
+// ============================================================
+const DEFAULT_SPICES=['Smoked Paprika','Garlic Powder','Onion Powder','Black Pepper','Cumin','Cayenne Pepper','Brown Sugar','Chili Powder','Dried Thyme','Dried Oregano','Cinnamon','Turmeric','Ginger Ground','White Pepper','Allspice','Dry Mustard','Coriander','Crushed Red Pepper','Cocoa Powder','Nutmeg','Cardamom','Cloves Ground','Salt (Kosher)','Sesame Seeds','Habanero Powder','Ghost Pepper Powder','Carolina Reaper Powder','Dried Parsley','Dried Dill','Dried Basil','Rosemary','Italian Seasoning','Poppy Seeds'];
+let inv={
+  items:JSON.parse(localStorage.getItem('si_items')||'null')||DEFAULT_SPICES.map(n=>({name:n,stockOz:0,reorderOz:8,costPerLb:0})),
+  log:JSON.parse(localStorage.getItem('si_log')||'[]'),
+};
+function invSave(){localStorage.setItem('si_items',JSON.stringify(inv.items));localStorage.setItem('si_log',JSON.stringify(inv.log));}
+let invCurTab='stock';
+function invTab(t){
+  invCurTab=t;
+  document.querySelectorAll('#page-inventory .sub-tab').forEach((b,i)=>b.classList.toggle('active',['stock','add','history','alerts'][i]===t));
+  invRender[t]();
+}
+function toOz(a,u){if(u==='lb')return a*16;if(u==='tbsp')return a*0.5;return a;}
+const invRender={};
+
+invRender.stock=function(){
+  const lowC=inv.items.filter(x=>x.stockOz>0&&x.stockOz<=x.reorderOz).length;
+  const outC=inv.items.filter(x=>x.stockOz<=0).length;
+  const tVal=inv.items.reduce((s,x)=>s+(x.stockOz/16)*x.costPerLb,0);
+  let h='<div class="stats-bar"><div class="stat-box"><div class="stat-num">'+inv.items.length+'</div><div class="stat-label">Items</div></div>';
+  h+='<div class="stat-box"><div class="stat-num stock-low">'+lowC+'</div><div class="stat-label">Low</div></div>';
+  h+='<div class="stat-box"><div class="stat-num stock-out">'+outC+'</div><div class="stat-label">Out</div></div>';
+  h+='<div class="stat-box"><div class="stat-num">$'+tVal.toFixed(0)+'</div><div class="stat-label">Value</div></div></div>';
+  h+='<div class="card"><h2>Current Stock</h2>';
+  const sorted=[...inv.items].map((x,i)=>({...x,idx:i})).sort((a,b)=>{const sa=a.stockOz<=0?0:a.stockOz<=a.reorderOz?1:2;const sb=b.stockOz<=0?0:b.stockOz<=b.reorderOz?1:2;return sa-sb||a.name.localeCompare(b.name);});
+  sorted.forEach(item=>{
+    const st=item.stockOz<=0?'out':item.stockOz<=item.reorderOz?'low':'ok';
+    h+='<div class="item-row"><span style="flex:1;font-weight:500">'+esc(item.name)+'<div style="font-size:0.7rem;color:#94a3b8">Reorder: '+item.reorderOz+'oz</div></span>';
+    h+='<div class="inv-stock stock-'+st+'">'+item.stockOz.toFixed(1)+' oz<div style="font-size:0.65rem;color:#94a3b8">'+(item.stockOz/16).toFixed(1)+' lb</div></div></div>';
+  });
+  h+='<div class="section-sep"></div><div class="row"><div class="field"><input id="si-new" placeholder="New spice"></div><button class="btn btn-primary btn-sm" onclick="const n=document.getElementById(\'si-new\').value.trim();if(!n)return;inv.items.push({name:n,stockOz:0,reorderOz:8,costPerLb:0});invSave();invRender.stock();toast(n+\' added\')">Add</button></div></div>';
+  document.getElementById('inv-content').innerHTML=h;
+};
+
+invRender.add=function(){
+  let h='<div class="card"><h2>Receive Stock</h2>';
+  h+='<div class="row"><div class="field"><label>Spice</label><select id="si-recv-item">';
+  inv.items.forEach((x,i)=>{h+='<option value="'+i+'">'+esc(x.name)+' ('+x.stockOz.toFixed(1)+'oz)</option>';});
+  h+='</select></div></div>';
+  h+='<div class="row"><div class="field"><label>Amount</label><input id="si-recv-amt" type="number" step="0.1"></div>';
+  h+='<div class="field" style="max-width:80px"><label>Unit</label><select id="si-recv-unit"><option value="oz">oz</option><option value="lb">lb</option></select></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-success" onclick="siRecv()">+ Receive</button></div></div>';
+
+  h+='<div class="card"><h2>Use Stock</h2>';
+  h+='<div class="row"><div class="field"><label>Spice</label><select id="si-use-item">';
+  inv.items.forEach((x,i)=>{h+='<option value="'+i+'">'+esc(x.name)+' ('+x.stockOz.toFixed(1)+'oz)</option>';});
+  h+='</select></div></div>';
+  h+='<div class="row"><div class="field"><label>Amount</label><input id="si-use-amt" type="number" step="0.1"></div>';
+  h+='<div class="field" style="max-width:80px"><label>Unit</label><select id="si-use-unit"><option value="oz">oz</option><option value="tbsp">tbsp</option><option value="lb">lb</option></select></div></div>';
+  h+='<div class="row"><div class="field"><label>Reason</label><input id="si-use-reason" placeholder="e.g. BBQ batch #3"></div></div>';
+  h+='<div class="btn-row"><button class="btn btn-danger" onclick="siUse()">- Use Stock</button></div></div>';
+  document.getElementById('inv-content').innerHTML=h;
+};
+function siRecv(){const i=parseInt(document.getElementById('si-recv-item').value),a=parseFloat(document.getElementById('si-recv-amt').value)||0,u=document.getElementById('si-recv-unit').value;if(a<=0){toast('Enter amount');return;}const oz=toOz(a,u);inv.items[i].stockOz+=oz;inv.log.push({type:'in',item:inv.items[i].name,oz,note:a+' '+u+' received',time:new Date().toISOString()});invSave();invRender.add();toast('+'+oz.toFixed(1)+'oz');}
+function siUse(){const i=parseInt(document.getElementById('si-use-item').value),a=parseFloat(document.getElementById('si-use-amt').value)||0,u=document.getElementById('si-use-unit').value,r=document.getElementById('si-use-reason').value.trim();if(a<=0){toast('Enter amount');return;}const oz=toOz(a,u);inv.items[i].stockOz=Math.max(0,inv.items[i].stockOz-oz);inv.log.push({type:'out',item:inv.items[i].name,oz,note:(r?r+' — ':'')+a+' '+u+' used',time:new Date().toISOString()});invSave();invRender.add();toast('-'+oz.toFixed(1)+'oz');}
+
+invRender.history=function(){
+  let h='<div class="card"><h2>Movement History</h2>';
+  if(!inv.log.length)h+='<p style="color:#94a3b8;font-size:0.85rem">No movements yet.</p>';
+  [...inv.log].reverse().slice(0,100).forEach(e=>{
+    const badge=e.type==='in'?'badge-in':e.type==='out'?'badge-out':'badge-adj';
+    const label=e.type==='in'?'IN':e.type==='out'?'OUT':'ADJ';
+    h+='<div class="log-entry"><div style="font-size:0.7rem;color:#64748b">'+new Date(e.time).toLocaleString()+' <span class="badge '+badge+'">'+label+'</span></div>';
+    h+='<div style="margin-top:2px"><strong>'+esc(e.item)+'</strong> '+(e.oz>=0?'+':'')+e.oz.toFixed(1)+'oz</div>';
+    if(e.note)h+='<div style="font-size:0.75rem;color:#94a3b8;margin-top:2px">'+esc(e.note)+'</div>';
+    h+='</div>';
+  });
+  h+='<div class="btn-row"><button class="btn btn-danger btn-sm" onclick="if(confirm(\'Clear?\')){inv.log=[];invSave();invRender.history();toast(\'Cleared\')}">Clear</button>';
+  h+='<button class="btn btn-success btn-sm" onclick="siExport()">Export CSV</button></div></div>';
+  document.getElementById('inv-content').innerHTML=h;
+};
+function siExport(){let csv='Date,Type,Item,Oz,Note\n';inv.log.forEach(e=>{csv+=new Date(e.time).toLocaleDateString()+','+e.type+',"'+e.item+'",'+e.oz.toFixed(1)+',"'+(e.note||'').replace(/"/g,'""')+'"\n';});const b=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spice-inventory.csv';a.click();toast('Exported');}
+
+invRender.alerts=function(){
+  const low=inv.items.filter(x=>x.stockOz>0&&x.stockOz<=x.reorderOz);
+  const out=inv.items.filter(x=>x.stockOz<=0);
+  let h='';
+  if(out.length){h+='<div class="card"><h2 style="color:#f87171">Out of Stock ('+out.length+')</h2>';out.forEach(i=>{h+='<div class="item-row"><span style="flex:1">'+esc(i.name)+'</span><div class="inv-stock stock-out">0 oz</div></div>';});h+='</div>';}
+  if(low.length){h+='<div class="card"><h2 style="color:#fbbf24">Low Stock ('+low.length+')</h2>';low.forEach(i=>{h+='<div class="item-row"><span style="flex:1">'+esc(i.name)+'</span><div class="inv-stock stock-low">'+i.stockOz.toFixed(1)+' oz</div></div>';});h+='</div>';}
+  if(!out.length&&!low.length)h+='<div class="card"><p style="text-align:center;color:#4ade80;font-weight:600;padding:20px">All stock levels good!</p></div>';
+  const reorder=[...out,...low];
+  if(reorder.length){
+    h+='<div class="card"><h2>Reorder List</h2><table><tr><th>Spice</th><th>Current</th><th>Suggested</th></tr>';
+    reorder.forEach(i=>{const s=Math.max(16,i.reorderOz*2-i.stockOz);h+='<tr><td>'+esc(i.name)+'</td><td>'+i.stockOz.toFixed(1)+'oz</td><td style="color:#60a5fa;font-weight:600">'+s.toFixed(0)+'oz ('+(s/16).toFixed(1)+' lb)</td></tr>';});
+    h+='</table></div>';
+  }
+  document.getElementById('inv-content').innerHTML=h;
+};
+
+// ============================================================
+// STORE
+// ============================================================
+function renderStore(){
+  const products=[
+    {name:'Classic All-Purpose BBQ Rub',cat:'BBQ & Grilling',desc:'Smoky, savory, with just the right kick. The only rub you need.',price:10.99,bg:'linear-gradient(135deg,#7f1d1d,#b91c1c)',icon:'&#127798;',tag:'Bestseller'},
+    {name:'Sweet & Smoky Pork Rub',cat:'BBQ & Grilling',desc:'Brown sugar meets smoked paprika with a whisper of cinnamon.',price:10.99,bg:'linear-gradient(135deg,#78350f,#d97706)',icon:'&#127830;'},
+    {name:'Bold Beef & Brisket Rub',cat:'BBQ & Grilling',desc:'Coffee and cocoa create an incredible bark on brisket.',price:11.99,bg:'linear-gradient(135deg,#1c1917,#57534e)',icon:'&#129385;',tag:'Bold'},
+    {name:'Spicy Wing Dust',cat:'Hot & Spicy',desc:'Triple pepper heat for crispy, fiery wings.',price:10.99,bg:'linear-gradient(135deg,#7f1d1d,#dc2626)',icon:'&#127831;',tag:'Hot'},
+    {name:'Caribbean Jerk Seasoning',cat:'Cultural Flavors',desc:'Authentic allspice-forward jerk with island warmth.',price:11.99,bg:'linear-gradient(135deg,#365314,#65a30d)',icon:'&#127796;'},
+    {name:'Elote Street Corn Seasoning',cat:'Cultural Flavors',desc:'Chile-lime magic for corn, popcorn, fries, and fruit.',price:9.99,bg:'linear-gradient(135deg,#854d0e,#eab308)',icon:'&#127805;',tag:'Fan Favorite'},
+    {name:'Shawarma Spice Blend',cat:'Cultural Flavors',desc:'Warm cumin, coriander, and cardamom for street-cart shawarma.',price:11.99,bg:'linear-gradient(135deg,#78350f,#a16207)',icon:'&#129385;'},
+    {name:'Cajun Blackening Spice',cat:'Cultural Flavors',desc:'Triple pepper with herbs for cast-iron blackened fish.',price:10.99,bg:'linear-gradient(135deg,#4c0519,#be123c)',icon:'&#127925;'},
+    {name:'Golden Anti-Inflammatory',cat:'Wellness',desc:'Turmeric, ginger, cinnamon, and black pepper.',price:12.99,bg:'linear-gradient(135deg,#713f12,#ca8a04)',icon:'&#10024;'},
+    {name:'No-Salt Everything',cat:'Everyday',desc:'All the flavor, zero sodium. Your new daily driver.',price:10.99,bg:'linear-gradient(135deg,#1e3a5f,#3b82f6)',icon:'&#129474;'},
+    {name:'Garlic Lovers Blend',cat:'Everyday',desc:'Three forms of garlic. For people who can never have enough.',price:9.99,bg:'linear-gradient(135deg,#365314,#4d7c0f)',icon:'&#129476;'},
+    {name:'Lemon Herb Seasoning',cat:'Everyday',desc:'Bright and fresh for fish, salads, chicken, and pasta.',price:9.99,bg:'linear-gradient(135deg,#854d0e,#facc15)',icon:'&#127819;'},
+  ];
+  let h='<div style="text-align:center;padding:40px 0 30px"><h2 style="font-size:1.8rem;font-weight:800">Our <span style="color:#f97316">Blends</span></h2><p style="color:#94a3b8;margin-top:8px;font-size:0.9rem">Handcrafted in small batches. Made to make your food unforgettable.</p></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px">';
+  products.forEach(p=>{
+    h+='<div class="card" style="padding:0;overflow:hidden">';
+    h+='<div style="height:140px;display:flex;align-items:center;justify-content:center;font-size:3rem;background:'+p.bg+';position:relative">'+p.icon;
+    if(p.tag)h+='<span style="position:absolute;top:10px;right:10px;background:#f97316;color:white;font-size:0.6rem;font-weight:700;padding:3px 8px;border-radius:99px;text-transform:uppercase">'+p.tag+'</span>';
+    h+='</div><div style="padding:14px">';
+    h+='<div style="font-size:0.65rem;color:#f97316;text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:4px">'+esc(p.cat)+'</div>';
+    h+='<h3 style="font-size:1rem;margin-bottom:6px">'+esc(p.name)+'</h3>';
+    h+='<p style="font-size:0.8rem;color:#94a3b8;margin-bottom:10px">'+esc(p.desc)+'</p>';
+    h+='<div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:1.1rem;font-weight:700;color:#4ade80">$'+p.price.toFixed(2)+' <span style="font-size:0.65rem;color:#94a3b8;font-weight:400">/ 4oz</span></span></div>';
+    h+='</div></div>';
+  });
+  h+='</div>';
+  document.getElementById('store-content').innerHTML=h;
+}
+
+// ============================================================
+// MARKDOWN CONTENT (embedded)
+// ============================================================
+const RECIPES_MD = `# Spice Blend Recipes
+
+All recipes make approximately 1 cup (~4-6 oz jar). Scale up proportionally for bulk batches.
+
+---
+
+## BBQ & GRILLING BLENDS
+
+### 1. Classic All-Purpose BBQ Rub
+*Goes on everything — chicken, ribs, pork, burgers, even veggies.*
+
+| Ingredient | Amount | Approx Cost |
+|-----------|--------|------------|
+| Smoked paprika | 3 tbsp | $0.18 |
+| Brown sugar (dark) | 2 tbsp | $0.05 |
+| Garlic powder | 2 tbsp | $0.14 |
+| Onion powder | 1 tbsp | $0.06 |
+| Black pepper | 1 tbsp | $0.10 |
+| Chili powder | 1 tbsp | $0.08 |
+| Cumin | 1 tsp | $0.03 |
+| Cayenne pepper | 1 tsp | $0.04 |
+| Dry mustard | 1 tsp | $0.04 |
+
+**Total cost per batch: ~$0.72 · Sell price: $10-12**
+
+---
+
+### 2. Sweet & Smoky Pork Rub
+Smoked paprika 3 tbsp, Brown sugar 3 tbsp, Garlic powder 1 tbsp, Onion powder 1 tbsp, Cinnamon 1 tsp, Nutmeg 1/2 tsp, Black pepper 2 tsp, Cayenne 1/2 tsp, Salt 1 tbsp. **Cost: ~$0.65**
+
+### 3. Bold Beef & Brisket Rub
+Coarse black pepper 3 tbsp, Smoked paprika 2 tbsp, Garlic powder 2 tbsp, Onion powder 1 tbsp, Coffee grounds 1 tbsp, Brown sugar 1 tbsp, Chili powder 1 tbsp, Cumin 1 tsp, Cocoa powder 1 tsp, Cayenne 1/2 tsp. **Cost: ~$0.85**
+
+### 4. Spicy Wing Dust
+Garlic powder 2 tbsp, Smoked paprika 2 tbsp, Cayenne 1 tbsp, Onion powder 1 tbsp, Black pepper 1 tbsp, White pepper 1 tsp, Chili flakes 1 tsp, Brown sugar 2 tsp, Dry mustard 1 tsp. **Cost: ~$0.70**
+
+---
+
+## CULTURAL & REGIONAL BLENDS
+
+### 5. Caribbean Jerk Seasoning
+Allspice 2 tbsp, Dried thyme 2 tbsp, Garlic powder 1 tbsp, Onion powder 1 tbsp, Cayenne 1 tbsp, Black pepper 2 tsp, Cinnamon 1 tsp, Nutmeg 1/2 tsp, Cloves 1/2 tsp, Brown sugar 1 tbsp, Smoked paprika 1 tbsp. **Cost: ~$0.90**
+
+### 6. Mexican Street Corn (Elote) Seasoning
+Chili powder 2 tbsp, Smoked paprika 1 tbsp, Cumin 1 tbsp, Garlic powder 1 tbsp, Onion powder 2 tsp, Cayenne 1 tsp, Lime zest powder 1 tsp, Sugar 1 tsp, Salt 1 tbsp. **Cost: ~$0.60**
+
+### 7. Shawarma Spice Blend
+Cumin 2 tbsp, Coriander 2 tbsp, Smoked paprika 1 tbsp, Turmeric 1 tbsp, Garlic powder 1 tbsp, Cinnamon 1 tsp, Black pepper 1 tsp, Allspice 1 tsp, Cloves 1/4 tsp, Cayenne 1/2 tsp, Cardamom 1/2 tsp. **Cost: ~$0.95**
+
+### 8. Cajun Blackening Spice
+Smoked paprika 3 tbsp, Garlic powder 2 tbsp, Onion powder 1 tbsp, Cayenne 1 tbsp, Black pepper 1 tbsp, White pepper 1 tsp, Dried thyme 1 tbsp, Dried oregano 1 tbsp, Salt 1 tbsp. **Cost: ~$0.75**
+
+---
+
+## HEALTH & WELLNESS
+
+### 9. Golden Anti-Inflammatory Blend
+Turmeric 4 tbsp, Ginger 2 tbsp, Cinnamon 1 tbsp, Black pepper 2 tsp, Cardamom 1 tsp, Nutmeg 1/2 tsp. **Cost: ~$0.80.** Black pepper increases turmeric absorption by 2000%.
+
+### 10. No-Salt Everything Seasoning
+Garlic powder 2 tbsp, Onion powder 2 tbsp, Black pepper 1 tbsp, Dried parsley 1 tbsp, Dried dill 1 tbsp, Sesame seeds 1 tbsp, Poppy seeds 2 tsp, Lemon zest powder 2 tsp, Red pepper flakes 1 tsp. **Cost: ~$0.85**
+
+---
+
+## HOT & SPICY
+
+### 11. Sweet Heat Wing & Rib Glaze Rub
+Brown sugar 3 tbsp, Smoked paprika 2 tbsp, Cayenne 1 tbsp, Habanero powder 1 tsp, Garlic powder 1 tbsp, Onion powder 2 tsp, Cinnamon 1/2 tsp, Ginger 1/2 tsp, Salt 2 tsp. **Cost: ~$0.80**
+
+### 12. Scorpion Dust (Extreme Heat)
+Carolina Reaper powder 1 tsp, Ghost pepper powder 2 tsp, Habanero powder 1 tbsp, Cayenne 1 tbsp, Smoked paprika 2 tbsp, Garlic powder 2 tbsp, Onion powder 1 tbsp, Cumin 1 tsp, Brown sugar 1 tbsp. **Cost: ~$1.40. ALWAYS include a heat warning on the label.**
+
+---
+
+## EVERYDAY ESSENTIALS
+
+### 13. Restaurant-Style Steak Seasoning
+Coarse black pepper 2 tbsp, Coarse salt 2 tbsp, Garlic powder 2 tbsp, Onion powder 1 tbsp, Red pepper flakes 1 tsp, Rosemary 1 tsp, Thyme 1 tsp, Smoked paprika 1 tbsp, Coriander 1 tsp. **Cost: ~$0.65**
+
+### 14. Garlic Lovers Blend
+Garlic powder 3 tbsp, Granulated garlic 2 tbsp, Dried minced garlic 2 tbsp, Onion powder 1 tbsp, Parsley 1 tbsp, Black pepper 2 tsp, Salt 1 tbsp, Italian seasoning 1 tbsp, Red pepper flakes 1/2 tsp. **Cost: ~$0.70**
+
+### 15. Lemon Herb Seasoning
+Dried lemon zest 2 tbsp, Garlic powder 2 tbsp, Onion powder 1 tbsp, Dried parsley 2 tbsp, Dried dill 1 tbsp, Dried basil 1 tbsp, Black pepper 1 tsp, Thyme 1 tsp, Salt 1 tbsp. **Cost: ~$0.75**
+
+---
+
+## Production Notes
+- Mix in small batches first to dial in flavor
+- Taste test every batch — spice potency varies
+- Wear gloves for hot peppers
+- Store in airtight containers away from light
+- Shelf life: label 6-12 months (lasts 1-2 years)
+- Use grams instead of tbsp when scaling for consistency
+`;
+
+const NICHES_MD = `# Niche Market Options
+
+## Option 1: BBQ & Grilling
+**Target:** Home grillers, BBQ enthusiasts, meat smokers
+**Why:** Massive repeat-buy market, passionate loyal customers, high social media appeal
+**Competition:** High, but market is enormous
+**Price:** $8-14/jar. Bundles sell extremely well.
+**Best platforms:** Amazon, your site, local BBQ joints, farmers markets
+
+---
+
+## Option 2: Cultural & Regional Flavors
+**Target:** Adventurous home cooks, foodies, diaspora communities
+**Why:** Tells a story, less direct competition, strong niche communities
+**Competition:** Low-medium
+**Price:** $9-15/jar. Gift sets with recipe cards do well.
+**Best platforms:** Etsy, TikTok Shop, specialty grocery stores
+
+Regions to consider: Caribbean, Mexican Street Food, Cajun/Southern, Middle Eastern
+
+---
+
+## Option 3: Health & Wellness
+**Target:** Keto, low-sodium, clean eating, fitness community
+**Why:** Health buyers read labels and hate store-bought fillers. High lifetime value.
+**Competition:** Growing but underserved
+**Price:** $10-16/jar. Subscriptions work well.
+**Best platforms:** Amazon, your site with subscriptions, fitness influencer partnerships
+
+---
+
+## Option 4: Hot & Spicy
+**Target:** Chili heads, hot sauce collectors, spice challenge lovers
+**Why:** Fanatical customer base, incredible social media engagement
+**Competition:** Medium-high for sauces, low for dry blends
+**Price:** $8-14. Heat variety packs sell great.
+**Best platforms:** Amazon, TikTok Shop (challenge content)
+
+---
+
+## Option 5: Everyday Made Better
+**Target:** Regular home cooks wanting to upgrade from McCormick
+**Why:** Largest market, high repeat rate
+**Competition:** High. Compete on brand personality and quality.
+**Price:** $8-12/jar. Starter kits are key.
+**Best platforms:** Amazon (SEO), your site, grocery stores
+
+---
+
+## Recommendation
+**Start with BBQ (Option 1) or Cultural (Option 2)** — clearest brand identity, most passionate customers, social content writes itself. Best combo: culturally-inspired BBQ rubs (e.g. "Caribbean grill seasonings").
+`;
+
+const SOCIAL_MD = `# Social Media Guide
+
+## Platform Priority
+1. **TikTok** — #1 for food product discovery
+2. **Instagram Reels** — repurpose TikTok content
+3. **Instagram Stories** — behind-the-scenes, polls
+4. **Facebook** — food groups, local community
+
+---
+
+## Weekly Content Calendar
+
+| Day | Content | Platform |
+|-----|---------|----------|
+| Monday | Recipe video | TikTok + Reels |
+| Tuesday | Behind-the-scenes | IG Stories |
+| Wednesday | Spice tip/fact | TikTok + IG |
+| Thursday | Customer spotlight | IG Feed |
+| Friday | Trending audio + product | TikTok |
+| Saturday | Market/weekend cooking | Stories + TikTok |
+| Sunday | Meal prep content | TikTok + Reels |
+
+---
+
+## Video Templates
+
+### "One Blend, One Meal" (15-30 sec)
+Hook: "This $10 seasoning makes restaurant-quality food at home" > Season the food > Cook (fast forward) > Beautiful reveal > Product name + link in bio
+
+### "Watch Me Make It" (30-60 sec)
+Measuring spices > Pouring > Satisfying mixing (ASMR) > Jarring and labeling > "Small batch. No fillers."
+
+### "Taste Test Reaction" (15-30 sec)
+Give someone your blend > They cook with it > Genuine reaction > Where to buy
+
+### "Side by Side" (15-30 sec)
+Flip store brand label (show fillers) > Show your clean ingredients > Same dish, side by side > "No comparison"
+
+### "3 Ways to Use" (15-30 sec)
+Expected use (meat) > Unexpected (popcorn, eggs) > Wild card (ice cream, cocktails) > "Which one?"
+
+### "Packing Orders" (ASMR, 15-30 sec)
+No talking. Scooping > Labeling > Wrapping > Sealing. Trending audio.
+
+---
+
+## Hashtag Strategy
+
+**Every post:** #spiceblend #seasoningblend #homecooking #handcrafted #smallbatchspices
+
+**By category:**
+- BBQ: #bbqrub #grillseason #bbqlife #smokedmeat
+- Cultural: #jerkchicken #cajuncooking #mexicanfood #streetfood
+- Health: #nosalt #cleaneating #ketofriendly
+- Hot: #spicyfood #chilehead #spicechallenge
+
+---
+
+## 50+ Content Ideas
+
+**Recipes:** Grilled chicken, smash burgers, air fryer wings, jerk chicken, street corn, blackened salmon, seasoned fries, golden latte, taco meat comparison, popcorn 5 ways
+
+**Behind the scenes:** Day in the life, unboxing bulk spices, mixing a batch, designing labels, packing orders, farmers market setup
+
+**Educational:** What's in store-bought seasoning, why fresh spices taste better, proper storage, spice vs herb, the MSG debate
+
+**Engagement:** Guess the spice blindfold, rate my seasoning poll, spicy roulette, most popular blend reveal, origin story
+
+**Seasonal:** Super Bowl wings, summer grilling, holiday gift guide, fall warm spices, Cinco de Mayo, Father's Day grill bundle
+
+---
+
+## Tips for Going Viral
+1. Hook in first 1-2 seconds
+2. Show the FOOD not just the jar
+3. Use trending audio
+4. Post 1 TikTok/day minimum
+5. Respond to every comment
+6. Batch film content (1 day = 2 weeks of posts)
+7. Food ASMR (sizzling, seasoning) performs extremely well
+`;
+
+// Init
+calcRender.ingredients();
+</script>
+</body>
+</html>

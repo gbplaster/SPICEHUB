@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<title>Artisan Spice Co. — Handcrafted Spice Blends</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,system-ui,'Segoe UI',sans-serif;background:#1a1a2e;color:#e2e8f0}
+
+  /* Nav */
+  nav{background:#16213e;padding:16px 24px;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+  .logo{font-size:1.2rem;font-weight:800;color:#f97316;letter-spacing:1px}
+  .logo span{color:#e2e8f0;font-weight:400}
+  .nav-links{display:flex;gap:20px}
+  .nav-links a{color:#94a3b8;text-decoration:none;font-size:0.85rem;font-weight:500;transition:color 0.2s}
+  .nav-links a:hover{color:#f97316}
+
+  /* Hero */
+  .hero{text-align:center;padding:80px 24px 60px;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)}
+  .hero h1{font-size:2.8rem;font-weight:800;margin-bottom:16px;line-height:1.1}
+  .hero h1 span{color:#f97316}
+  .hero p{font-size:1.1rem;color:#94a3b8;max-width:600px;margin:0 auto 32px;line-height:1.6}
+  .hero-btn{display:inline-block;padding:16px 36px;background:#f97316;color:white;text-decoration:none;border-radius:12px;font-weight:700;font-size:1rem;transition:all 0.2s}
+  .hero-btn:hover{background:#ea580c;transform:translateY(-2px)}
+
+  /* Features strip */
+  .features{display:flex;justify-content:center;gap:40px;padding:40px 24px;background:#16213e;flex-wrap:wrap}
+  .feature{text-align:center;max-width:200px}
+  .feature .icon{font-size:2rem;margin-bottom:8px}
+  .feature h3{font-size:0.9rem;margin-bottom:4px}
+  .feature p{font-size:0.75rem;color:#94a3b8}
+
+  /* Section */
+  section{padding:60px 24px;max-width:1100px;margin:0 auto}
+  section h2{font-size:1.8rem;font-weight:700;text-align:center;margin-bottom:8px}
+  section .subtitle{text-align:center;color:#94a3b8;margin-bottom:40px;font-size:0.9rem}
+
+  /* Product Cards */
+  .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px}
+  .product-card{background:#16213e;border-radius:16px;overflow:hidden;border:1px solid #334155;transition:transform 0.2s,box-shadow 0.2s}
+  .product-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,0.3)}
+  .product-img{height:200px;display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative}
+  .product-img .tag{position:absolute;top:12px;right:12px;background:#f97316;color:white;font-size:0.65rem;font-weight:700;padding:4px 10px;border-radius:99px;text-transform:uppercase}
+  .product-body{padding:20px}
+  .product-body h3{font-size:1.1rem;margin-bottom:6px}
+  .product-body .category{font-size:0.7rem;color:#f97316;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;font-weight:600}
+  .product-body p{font-size:0.8rem;color:#94a3b8;line-height:1.5;margin-bottom:12px}
+  .product-footer{display:flex;align-items:center;justify-content:space-between}
+  .price{font-size:1.2rem;font-weight:700;color:#4ade80}
+  .price .size{font-size:0.7rem;color:#94a3b8;font-weight:400}
+  .add-btn{padding:10px 20px;background:#f97316;color:white;border:none;border-radius:8px;font-weight:600;font-size:0.8rem;cursor:pointer;transition:background 0.2s}
+  .add-btn:hover{background:#ea580c}
+
+  /* About section */
+  .about-section{background:#16213e;padding:60px 24px}
+  .about-inner{max-width:800px;margin:0 auto;text-align:center}
+  .about-inner h2{margin-bottom:16px}
+  .about-inner p{color:#94a3b8;line-height:1.7;font-size:0.95rem;margin-bottom:16px}
+
+  /* Contact / CTA */
+  .cta-section{text-align:center;padding:80px 24px;background:linear-gradient(135deg,#0f3460,#1a1a2e)}
+  .cta-section h2{font-size:2rem;margin-bottom:12px}
+  .cta-section p{color:#94a3b8;margin-bottom:32px;font-size:0.95rem}
+  .cta-links{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+  .cta-links a{padding:14px 28px;border-radius:10px;text-decoration:none;font-weight:600;font-size:0.9rem;transition:all 0.2s}
+  .cta-primary{background:#f97316;color:white}
+  .cta-primary:hover{background:#ea580c}
+  .cta-secondary{background:transparent;color:#f97316;border:2px solid #f97316}
+  .cta-secondary:hover{background:#f97316;color:white}
+
+  /* Footer */
+  footer{text-align:center;padding:30px;font-size:0.75rem;color:#64748b;border-top:1px solid #334155}
+
+  /* Responsive */
+  @media(max-width:600px){
+    .hero h1{font-size:1.8rem}
+    .features{gap:24px}
+    .nav-links{gap:12px}
+    .nav-links a{font-size:0.75rem}
+    .logo{font-size:1rem}
+    section h2{font-size:1.4rem}
+  }
+
+  /* Color strips for product images */
+  .bg-bbq{background:linear-gradient(135deg,#7f1d1d,#b91c1c)}
+  .bg-sweet{background:linear-gradient(135deg,#78350f,#d97706)}
+  .bg-beef{background:linear-gradient(135deg,#1c1917,#57534e)}
+  .bg-wing{background:linear-gradient(135deg,#7f1d1d,#dc2626)}
+  .bg-jerk{background:linear-gradient(135deg,#365314,#65a30d)}
+  .bg-elote{background:linear-gradient(135deg,#854d0e,#eab308)}
+  .bg-shawarma{background:linear-gradient(135deg,#78350f,#a16207)}
+  .bg-cajun{background:linear-gradient(135deg,#4c0519,#be123c)}
+  .bg-golden{background:linear-gradient(135deg,#713f12,#ca8a04)}
+  .bg-everything{background:linear-gradient(135deg,#1e3a5f,#3b82f6)}
+  .bg-garlic{background:linear-gradient(135deg,#365314,#4d7c0f)}
+  .bg-lemon{background:linear-gradient(135deg,#854d0e,#facc15)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">ARTISAN SPICE <span>CO.</span></div>
+  <div class="nav-links">
+    <a href="#products">Shop</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Flavor That <span>Speaks</span></h1>
+  <p>Small-batch, handcrafted spice blends made with premium ingredients. No fillers. No MSG. Just bold, honest flavor.</p>
+  <a href="#products" class="hero-btn">Shop Blends</a>
+</div>
+
+<div class="features">
+  <div class="feature">
+    <div class="icon">&#127798;</div>
+    <h3>Premium Spices</h3>
+    <p>Sourced from trusted suppliers for maximum flavor</p>
+  </div>
+  <div class="feature">
+    <div class="icon">&#9749;</div>
+    <h3>Small Batch</h3>
+    <p>Every blend mixed fresh in small quantities</p>
+  </div>
+  <div class="feature">
+    <div class="icon">&#128293;</div>
+    <h3>No Fillers</h3>
+    <p>Zero MSG, no maltodextrin, no anti-caking junk</p>
+  </div>
+  <div class="feature">
+    <div class="icon">&#128230;</div>
+    <h3>Ships Fast</h3>
+    <p>Orders ship within 1-2 business days</p>
+  </div>
+</div>
+
+<section id="products">
+  <h2>Our Blends</h2>
+  <p class="subtitle">Handcrafted in small batches. Made to make your food unforgettable.</p>
+
+  <div class="products-grid">
+
+    <div class="product-card">
+      <div class="product-img bg-bbq"><span>&#127798;</span><span class="tag">Bestseller</span></div>
+      <div class="product-body">
+        <div class="category">BBQ &amp; Grilling</div>
+        <h3>Classic All-Purpose BBQ Rub</h3>
+        <p>Goes on everything. Smoky, savory, with just the right kick. The only rub you need.</p>
+        <div class="product-footer">
+          <div class="price">$10.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-sweet"><span>&#127830;</span></div>
+      <div class="product-body">
+        <div class="category">BBQ &amp; Grilling</div>
+        <h3>Sweet &amp; Smoky Pork Rub</h3>
+        <p>Brown sugar meets smoked paprika with a whisper of cinnamon. Born for pulled pork.</p>
+        <div class="product-footer">
+          <div class="price">$10.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-beef"><span>&#129385;</span><span class="tag">Bold</span></div>
+      <div class="product-body">
+        <div class="category">BBQ &amp; Grilling</div>
+        <h3>Bold Beef &amp; Brisket Rub</h3>
+        <p>Coffee and cocoa create an incredible bark. Your brisket will never be the same.</p>
+        <div class="product-footer">
+          <div class="price">$11.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-wing"><span>&#127831;</span><span class="tag">Hot</span></div>
+      <div class="product-body">
+        <div class="category">Hot &amp; Spicy</div>
+        <h3>Spicy Wing Dust</h3>
+        <p>Shake on after frying for crispy, fiery wings. Triple pepper heat that keeps you coming back.</p>
+        <div class="product-footer">
+          <div class="price">$10.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-jerk"><span>&#127796;</span></div>
+      <div class="product-body">
+        <div class="category">Cultural Flavors</div>
+        <h3>Caribbean Jerk Seasoning</h3>
+        <p>Authentic allspice-forward jerk with thyme, scotch bonnet heat, and island warmth.</p>
+        <div class="product-footer">
+          <div class="price">$11.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-elote"><span>&#127805;</span><span class="tag">Fan Favorite</span></div>
+      <div class="product-body">
+        <div class="category">Cultural Flavors</div>
+        <h3>Elote Street Corn Seasoning</h3>
+        <p>Chile-lime magic for corn, popcorn, fries, fruit, and everything you never thought to season.</p>
+        <div class="product-footer">
+          <div class="price">$9.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-shawarma"><span>&#129385;</span></div>
+      <div class="product-body">
+        <div class="category">Cultural Flavors</div>
+        <h3>Shawarma Spice Blend</h3>
+        <p>Warm cumin, coriander, and cardamom. Turn any protein into street-cart shawarma at home.</p>
+        <div class="product-footer">
+          <div class="price">$11.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-golden"><span>&#10024;</span></div>
+      <div class="product-body">
+        <div class="category">Wellness</div>
+        <h3>Golden Anti-Inflammatory Blend</h3>
+        <p>Turmeric, ginger, cinnamon, and black pepper. For golden lattes, smoothies, and roasted veggies.</p>
+        <div class="product-footer">
+          <div class="price">$12.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-everything"><span>&#129474;</span></div>
+      <div class="product-body">
+        <div class="category">Everyday Essentials</div>
+        <h3>No-Salt Everything Seasoning</h3>
+        <p>All the flavor, zero sodium. Garlic, herbs, sesame, and a hint of heat. Your new daily driver.</p>
+        <div class="product-footer">
+          <div class="price">$10.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-garlic"><span>&#129476;</span></div>
+      <div class="product-body">
+        <div class="category">Everyday Essentials</div>
+        <h3>Garlic Lovers Blend</h3>
+        <p>Three forms of garlic layered with herbs and pepper. For people who believe there's no such thing as too much garlic.</p>
+        <div class="product-footer">
+          <div class="price">$9.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-cajun"><span>&#127925;</span></div>
+      <div class="product-body">
+        <div class="category">Cultural Flavors</div>
+        <h3>Cajun Blackening Spice</h3>
+        <p>Triple pepper heat with herbs. Made for a screaming hot cast iron pan and the perfect blackened fish.</p>
+        <div class="product-footer">
+          <div class="price">$10.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-img bg-lemon"><span>&#127819;</span></div>
+      <div class="product-body">
+        <div class="category">Everyday Essentials</div>
+        <h3>Lemon Herb Seasoning</h3>
+        <p>Bright, fresh, and light. Perfect for fish, salads, chicken, and pasta when you want flavor without heaviness.</p>
+        <div class="product-footer">
+          <div class="price">$9.99 <span class="size">/ 4oz jar</span></div>
+          <button class="add-btn">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="about-section" id="about">
+  <div class="about-inner">
+    <h2>Our Story</h2>
+    <p>We started in a home kitchen with a simple idea: spice blends should be made with real ingredients, in small batches, by people who actually cook with them.</p>
+    <p>Every blend is hand-mixed using premium spices sourced from trusted suppliers. No fillers, no anti-caking agents, no MSG. Just the good stuff — measured, mixed, and packed with care.</p>
+    <p>Whether you're firing up the grill, exploring global flavors, or just trying to make Tuesday night dinner taste like something special — we've got a blend for that.</p>
+  </div>
+</div>
+
+<div class="cta-section" id="contact">
+  <h2>Ready to Elevate Your Cooking?</h2>
+  <p>Free shipping on orders over $35. Satisfaction guaranteed.</p>
+  <div class="cta-links">
+    <a href="#products" class="cta-primary">Shop Now</a>
+    <a href="mailto:hello@artisanspiceco.com" class="cta-secondary">Contact Us</a>
+  </div>
+</div>
+
+<footer>
+  &copy; 2026 Artisan Spice Co. All rights reserved. | Handcrafted with love.
+</footer>
+
+</body>
+</html>

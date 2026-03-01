@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>FDA Label Generator</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  .tab-bar{display:flex;background:#1e293b;border-bottom:2px solid #334155;position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top)}
+  .tab-btn{flex:1;padding:14px 4px;text-align:center;background:none;border:none;color:#94a3b8;font-size:0.82rem;font-weight:600;cursor:pointer;min-height:50px}
+  .tab-btn.active{color:#3b82f6;border-bottom:3px solid #3b82f6}
+  .tab-content{display:none;padding:16px;max-width:750px;margin:0 auto;padding-bottom:80px}
+  .tab-content.active{display:block}
+  .card{background:#1e293b;border-radius:12px;padding:16px;margin-bottom:16px;border:1px solid #334155}
+  .card h2{font-size:1.05rem;margin-bottom:12px;color:#f1f5f9}
+  .card h3{font-size:0.9rem;margin-bottom:8px;color:#cbd5e1}
+  .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .field{flex:1;min-width:120px}
+  .field label{display:block;font-size:0.75rem;color:#94a3b8;margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:0.9rem;min-height:44px}
+  .field textarea{min-height:60px;resize:vertical;font-family:inherit}
+  .field input:focus,.field textarea:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,0.3)}
+  .btn{padding:12px 20px;border-radius:10px;border:none;font-size:0.9rem;font-weight:600;cursor:pointer;min-height:44px}
+  .btn-primary{background:#3b82f6;color:white}
+  .btn-primary:hover{background:#2563eb}
+  .btn-secondary{background:#334155;color:#e2e8f0}
+  .btn-danger{background:#dc2626;color:white}
+  .btn-success{background:#16a34a;color:white}
+  .btn-sm{padding:8px 14px;font-size:0.8rem;min-height:38px}
+  .btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .item-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #334155;font-size:0.85rem}
+  .item-row:last-child{border-bottom:none}
+  .remove-btn{background:none;border:none;color:#dc2626;cursor:pointer;font-size:1.1rem;padding:8px;min-height:38px}
+  .move-btn{background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;padding:4px 6px}
+  .allergen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+  .allergen-item{display:flex;align-items:center;gap:6px;font-size:0.8rem;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155;cursor:pointer;min-height:40px}
+  .allergen-item input{width:18px;height:18px;accent-color:#3b82f6}
+  .allergen-item.checked{border-color:#3b82f6;background:#172033}
+  .section-sep{border-top:1px solid #334155;margin:14px 0 10px;padding-top:10px}
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#16a34a;color:white;padding:12px 24px;border-radius:10px;font-weight:600;font-size:0.85rem;z-index:100;opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .info-box{background:#172033;border:1px solid #334155;border-radius:8px;padding:12px;font-size:0.75rem;color:#94a3b8;margin-bottom:12px;line-height:1.5}
+  .info-box strong{color:#f97316}
+
+  /* Label Preview */
+  .label-preview{background:white;color:black;border-radius:8px;padding:20px;margin-top:12px;font-family:'Georgia',serif;max-width:400px;margin-left:auto;margin-right:auto;border:2px solid #333}
+  .label-preview .product-name{font-size:1.4rem;font-weight:700;text-align:center;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+  .label-preview .tagline{font-size:0.7rem;text-align:center;color:#666;margin-bottom:10px;font-style:italic}
+  .label-preview .net-wt{text-align:center;font-size:0.8rem;font-weight:600;margin-bottom:12px;padding:4px 0;border-top:2px solid black;border-bottom:2px solid black}
+  .label-preview .ingredients-section{font-size:0.7rem;margin-bottom:8px;line-height:1.4}
+  .label-preview .ingredients-section strong{font-size:0.75rem;text-transform:uppercase}
+  .label-preview .allergen-section{font-size:0.7rem;font-weight:700;margin-bottom:8px}
+  .label-preview .storage{font-size:0.65rem;color:#666;margin-bottom:8px;font-style:italic}
+  .label-preview .business-info{font-size:0.6rem;color:#444;text-align:center;margin-top:8px;padding-top:8px;border-top:1px solid #ccc;line-height:1.4}
+  .label-preview .lot-info{font-size:0.6rem;color:#666;text-align:center;margin-top:6px}
+
+  /* Print styles */
+  @media print{
+    body{background:white !important}
+    .tab-bar,.tab-content,.toast{display:none !important}
+    #print-area{display:block !important}
+    .label-print{page-break-inside:avoid;margin:10px}
+  }
+  #print-area{display:none}
+
+  .saved-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #334155;flex-wrap:wrap}
+  .saved-item:last-child{border-bottom:none}
+  .saved-name{flex:1;font-weight:500;font-size:0.9rem}
+  .saved-detail{font-size:0.7rem;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('business')">Business</button>
+  <button class="tab-btn" onclick="switchTab('product')">Product</button>
+  <button class="tab-btn" onclick="switchTab('preview')">Preview</button>
+  <button class="tab-btn" onclick="switchTab('saved')">Saved</button>
+</div>
+<div id="tab-business" class="tab-content active"></div>
+<div id="tab-product" class="tab-content"></div>
+<div id="tab-preview" class="tab-content"></div>
+<div id="tab-saved" class="tab-content"></div>
+<div id="print-area"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ALLERGENS = ['Sesame','Mustard','Soy','Wheat/Gluten','Tree Nuts','Peanuts','Milk','Eggs','Fish','Shellfish'];
+
+let state = {
+  business: JSON.parse(localStorage.getItem('lg_biz')||'null') || {name:'',street:'',city:'',st:'',zip:'',website:'',phone:''},
+  product: JSON.parse(localStorage.getItem('lg_prod')||'null') || {name:'',tagline:'',netWtOz:4,ingredients:[],allergens:[],lot:'',bestBy:'',storage:'Store in a cool, dry place.'},
+  saved: JSON.parse(localStorage.getItem('lg_saved')||'[]'),
+  printLayout: 4,
+};
+function save(){
+  localStorage.setItem('lg_biz',JSON.stringify(state.business));
+  localStorage.setItem('lg_prod',JSON.stringify(state.product));
+  localStorage.setItem('lg_saved',JSON.stringify(state.saved));
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function $(id){return document.getElementById(id);}
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['business','product','preview','saved'][i]===t));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  $('tab-'+t).classList.add('active');
+  R[t]();
+}
+
+const R = {};
+
+// ========== BUSINESS TAB ==========
+R.business = function(){
+  const b=state.business;
+  let h='<div class="card"><h2>Business Information</h2>';
+  h+='<div class="info-box"><strong>FDA Requirement:</strong> Your business name and address must appear on every food product label you sell.</div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Business Name</label><input id="biz-name" value="'+esc(b.name)+'" onchange="biz(\'name\',this.value)" placeholder="Your Spice Co."></div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Street Address</label><input id="biz-street" value="'+esc(b.street)+'" onchange="biz(\'street\',this.value)" placeholder="123 Main St"></div>';
+  h+='<div class="row"><div class="field"><label>City</label><input value="'+esc(b.city)+'" onchange="biz(\'city\',this.value)"></div>';
+  h+='<div class="field" style="max-width:80px"><label>State</label><input value="'+esc(b.st)+'" onchange="biz(\'st\',this.value)" maxlength="2"></div>';
+  h+='<div class="field" style="max-width:100px"><label>ZIP</label><input value="'+esc(b.zip)+'" onchange="biz(\'zip\',this.value)"></div></div>';
+  h+='<div class="row"><div class="field"><label>Website</label><input value="'+esc(b.website)+'" onchange="biz(\'website\',this.value)" placeholder="www.yoursite.com"></div>';
+  h+='<div class="field"><label>Phone</label><input value="'+esc(b.phone)+'" onchange="biz(\'phone\',this.value)" placeholder="(555) 123-4567"></div></div>';
+  h+='</div>';
+
+  h+='<div class="card"><h2>FDA Labeling Requirements</h2>';
+  h+='<div class="info-box" style="line-height:1.7">';
+  h+='<strong>Required on every label:</strong><br>';
+  h+='1. Product name<br>';
+  h+='2. Net weight in both oz AND metric (grams)<br>';
+  h+='3. Ingredient list in <strong>descending order of predominance</strong> by weight<br>';
+  h+='4. Allergen declaration for major allergens<br>';
+  h+='5. Business name and address<br>';
+  h+='6. Lot/batch code (for traceability)<br><br>';
+  h+='<strong>Tips:</strong><br>';
+  h+='- List ingredients from most to least by weight<br>';
+  h+='- Use common names (not scientific names)<br>';
+  h+='- "Spices" can be listed as a group, but if a spice IS the product, list individually<br>';
+  h+='- Allergens must be declared even in trace amounts';
+  h+='</div></div>';
+  $('tab-business').innerHTML=h;
+};
+function biz(k,v){state.business[k]=v;save();}
+
+// ========== PRODUCT TAB ==========
+R.product = function(){
+  const p=state.product;
+  let h='<div class="card"><h2>Product Details</h2>';
+  h+='<div class="row"><div class="field"><label>Product Name</label><input value="'+esc(p.name)+'" onchange="prod(\'name\',this.value)" placeholder="Classic BBQ Rub"></div></div>';
+  h+='<div class="row"><div class="field"><label>Tagline (optional)</label><input value="'+esc(p.tagline)+'" onchange="prod(\'tagline\',this.value)" placeholder="Bold, smoky, unforgettable"></div></div>';
+  h+='<div class="row"><div class="field" style="max-width:120px"><label>Net Weight (oz)</label><input type="number" step="0.1" value="'+p.netWtOz+'" onchange="prod(\'netWtOz\',parseFloat(this.value)||0)"></div>';
+  h+='<div class="field"><label>Lot / Batch #</label><input value="'+esc(p.lot)+'" onchange="prod(\'lot\',this.value)" placeholder="LOT 2026-03-001"></div>';
+  h+='<div class="field"><label>Best By Date</label><input type="date" value="'+esc(p.bestBy)+'" onchange="prod(\'bestBy\',this.value)"></div></div>';
+  h+='<div class="field" style="margin-bottom:10px"><label>Storage Instructions</label><input value="'+esc(p.storage)+'" onchange="prod(\'storage\',this.value)"></div>';
+  h+='</div>';
+
+  // Ingredients
+  h+='<div class="card"><h2>Ingredients</h2>';
+  h+='<div class="info-box"><strong>List in order of predominance</strong> (most used ingredient first). Use the arrows to reorder.</div>';
+  p.ingredients.forEach((ing,i)=>{
+    h+='<div class="item-row">';
+    h+='<div style="display:flex;flex-direction:column">';
+    if(i>0) h+='<button class="move-btn" onclick="moveIng('+i+',-1)">&#9650;</button>';
+    if(i<p.ingredients.length-1) h+='<button class="move-btn" onclick="moveIng('+i+',1)">&#9660;</button>';
+    h+='</div>';
+    h+='<span style="flex:1">'+esc(ing)+'</span>';
+    h+='<button class="remove-btn" onclick="remIng('+i+')">x</button>';
+    h+='</div>';
+  });
+  h+='<div class="row" style="margin-top:10px"><div class="field"><input id="new-ing" placeholder="Ingredient name" onkeydown="if(event.key===\'Enter\')addIng()"></div>';
+  h+='<button class="btn btn-primary btn-sm" onclick="addIng()">Add</button></div>';
+  h+='</div>';
+
+  // Allergens
+  h+='<div class="card"><h2>Allergen Declaration</h2>';
+  h+='<div class="info-box"><strong>FDA requires</strong> declaration of these major allergens if present in your product, even in trace amounts.</div>';
+  h+='<div class="allergen-grid">';
+  ALLERGENS.forEach(a=>{
+    const checked=p.allergens.includes(a);
+    h+='<label class="allergen-item'+(checked?' checked':'')+'">';
+    h+='<input type="checkbox" '+(checked?'checked':'')+' onchange="togAllergen(\''+a+'\')"> '+esc(a);
+    h+='</label>';
+  });
+  h+='</div></div>';
+  $('tab-product').innerHTML=h;
+};
+function prod(k,v){state.product[k]=v;save();}
+function addIng(){
+  const el=$('new-ing'),v=el.value.trim();
+  if(!v){toast('Enter ingredient name');return;}
+  state.product.ingredients.push(v);el.value='';save();R.product();
+}
+function remIng(i){state.product.ingredients.splice(i,1);save();R.product();}
+function moveIng(i,dir){
+  const arr=state.product.ingredients,j=i+dir;
+  if(j<0||j>=arr.length)return;
+  [arr[i],arr[j]]=[arr[j],arr[i]];save();R.product();
+}
+function togAllergen(a){
+  const idx=state.product.allergens.indexOf(a);
+  if(idx>=0)state.product.allergens.splice(idx,1);else state.product.allergens.push(a);
+  save();R.product();
+}
+
+// ========== PREVIEW TAB ==========
+function buildLabelHTML(){
+  const p=state.product, b=state.business;
+  const grams = (p.netWtOz * 28.3495).toFixed(0);
+  let html='<div class="label-preview">';
+  html+='<div class="product-name">'+esc(p.name||'Product Name')+'</div>';
+  if(p.tagline) html+='<div class="tagline">'+esc(p.tagline)+'</div>';
+  html+='<div class="net-wt">NET WT '+p.netWtOz+' OZ ('+grams+'g)</div>';
+  if(p.ingredients.length>0){
+    html+='<div class="ingredients-section"><strong>Ingredients: </strong>'+esc(p.ingredients.join(', '))+'.</div>';
+  }
+  if(p.allergens.length>0){
+    html+='<div class="allergen-section">Contains: '+esc(p.allergens.join(', '))+'</div>';
+  }
+  if(p.storage) html+='<div class="storage">'+esc(p.storage)+'</div>';
+  let bizLine = '';
+  if(b.name) bizLine+='Distributed by: '+b.name;
+  const addr=[b.street,[b.city,b.st].filter(Boolean).join(', '),b.zip].filter(Boolean).join(', ');
+  if(addr) bizLine+='<br>'+esc(addr);
+  if(b.website) bizLine+='<br>'+esc(b.website);
+  if(bizLine) html+='<div class="business-info">'+bizLine+'</div>';
+  if(p.lot||p.bestBy){
+    let lot=[];
+    if(p.lot) lot.push(p.lot);
+    if(p.bestBy) lot.push('Best By: '+p.bestBy);
+    html+='<div class="lot-info">'+esc(lot.join(' | '))+'</div>';
+  }
+  html+='</div>';
+  return html;
+}
+
+R.preview = function(){
+  let h='<div class="card"><h2>Label Preview</h2>';
+  h+='<p style="font-size:0.8rem;color:#94a3b8;margin-bottom:10px">This is how your label will look when printed.</p>';
+  h+=buildLabelHTML();
+
+  h+='<div class="section-sep"></div>';
+  h+='<h3>Print Options</h3>';
+  h+='<div class="row"><div class="field"><label>Labels per Page</label><select id="print-layout" onchange="state.printLayout=parseInt(this.value)">';
+  [1,2,4,6].forEach(n=>{ h+='<option value="'+n+'"'+(state.printLayout===n?' selected':'')+'>'+n+' per page</option>'; });
+  h+='</select></div></div>';
+  h+='<div class="btn-row">';
+  h+='<button class="btn btn-primary" onclick="printLabels()">Print Labels</button>';
+  h+='<button class="btn btn-success btn-sm" onclick="saveProduct()">Save This Label</button>';
+  h+='</div>';
+  h+='</div>';
+  $('tab-preview').innerHTML=h;
+};
+
+function printLabels(){
+  const n=state.printLayout;
+  const label=buildLabelHTML();
+  let html='<!DOCTYPE html><html><head><style>';
+  html+='*{margin:0;padding:0;box-sizing:border-box}';
+  html+='body{font-family:Georgia,serif;padding:10px}';
+  html+='.grid{display:grid;grid-template-columns:repeat('+(n<=2?n:2)+',1fr);gap:16px;max-width:8in}';
+  html+='.label-preview{background:white;color:black;border-radius:4px;padding:16px;border:1px solid #999;page-break-inside:avoid}';
+  html+='.label-preview .product-name{font-size:1.2rem;font-weight:700;text-align:center;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}';
+  html+='.label-preview .tagline{font-size:0.65rem;text-align:center;color:#666;margin-bottom:8px;font-style:italic}';
+  html+='.label-preview .net-wt{text-align:center;font-size:0.75rem;font-weight:600;margin-bottom:10px;padding:3px 0;border-top:2px solid black;border-bottom:2px solid black}';
+  html+='.label-preview .ingredients-section{font-size:0.65rem;margin-bottom:6px;line-height:1.4}';
+  html+='.label-preview .ingredients-section strong{font-size:0.7rem;text-transform:uppercase}';
+  html+='.label-preview .allergen-section{font-size:0.65rem;font-weight:700;margin-bottom:6px}';
+  html+='.label-preview .storage{font-size:0.6rem;color:#666;margin-bottom:6px;font-style:italic}';
+  html+='.label-preview .business-info{font-size:0.55rem;color:#444;text-align:center;margin-top:6px;padding-top:6px;border-top:1px solid #ccc;line-height:1.4}';
+  html+='.label-preview .lot-info{font-size:0.55rem;color:#666;text-align:center;margin-top:4px}';
+  html+='</style></head><body><div class="grid">';
+  for(let i=0;i<n;i++) html+=label;
+  html+='</div></body></html>';
+  const w=window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+  setTimeout(()=>{w.print();},500);
+}
+
+function saveProduct(){
+  if(!state.product.name){toast('Enter a product name first');return;}
+  const idx=state.saved.findIndex(x=>x.name===state.product.name);
+  const copy=JSON.parse(JSON.stringify(state.product));
+  if(idx>=0) state.saved[idx]=copy; else state.saved.push(copy);
+  save();toast('Label saved!');
+}
+
+// ========== SAVED TAB ==========
+R.saved = function(){
+  let h='<div class="card"><h2>Saved Labels</h2>';
+  if(state.saved.length===0) h+='<p style="color:#94a3b8;font-size:0.85rem">No saved labels yet. Build a label in the Product tab and save it.</p>';
+  state.saved.forEach((p,i)=>{
+    h+='<div class="saved-item">';
+    h+='<div style="flex:1"><div class="saved-name">'+esc(p.name)+'</div>';
+    h+='<div class="saved-detail">'+p.netWtOz+'oz · '+p.ingredients.length+' ingredients'+(p.allergens.length?' · Allergens: '+p.allergens.join(', '):'')+'</div></div>';
+    h+='<button class="btn btn-primary btn-sm" onclick="loadSaved('+i+')">Load</button>';
+    h+='<button class="remove-btn" onclick="delSaved('+i+')">x</button>';
+    h+='</div>';
+  });
+  h+='</div>';
+  $('tab-saved').innerHTML=h;
+};
+function loadSaved(i){state.product=JSON.parse(JSON.stringify(state.saved[i]));save();switchTab('product');toast('Loaded: '+state.product.name);}
+function delSaved(i){if(!confirm('Delete "'+state.saved[i].name+'"?'))return;state.saved.splice(i,1);save();R.saved();toast('Deleted');}
+
+R.business();
+</script>
+</body>
+</html>
